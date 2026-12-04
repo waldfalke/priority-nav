@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "priority-nav",
+  "homepage": "https://waldfalke.github.io/priority-nav/",
+  "items": [
+    {
+      "name": "priority-nav",
+      "type": "registry:ui",
+      "title": "Priority Nav",
+      "description": "Adaptive navigation with opt-in icon compaction and accessible overflow.",
+      "files": [
+        {
+          "path": "registry/priority-nav.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/fit-navigation.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/priority-nav.css",
+          "type": "registry:ui"
+        }
+      ]
+    }
+  ]
+}
