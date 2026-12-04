@@ -61,3 +61,115 @@ test("fits inside a phone and reflows after labels get longer", async ({ page })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
   expect(await nav.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 })
+
+test("keeps More aligned and compact icons square, including the inbox badge", async ({ page }) => {
+  await page.goto("/?embed")
+  await page.evaluate(() => document.fonts.ready.then(() => null))
+  const nav = page.getByRole("navigation", { name: "Workspace" })
+  const more = nav.getByRole("button", { name: "More" })
+  for (const size of [360, 392, 430]) {
+    await width(page, size)
+    await expect(more).toBeVisible()
+    await expect.poll(() => more.evaluate(button => {
+      const row = button.closest(".pn-row")!
+      return Math.abs(row.getBoundingClientRect().right - button.getBoundingClientRect().right)
+    })).toBeLessThan(0.5)
+    const compact = nav.locator('.pn-row > li > a[data-pn-mode="compact"]')
+    await expect(compact.first()).toBeVisible()
+    for (const link of await compact.all()) {
+      const box = (await link.boundingBox())!
+      expect(Math.abs(box.width - box.height)).toBeLessThan(0.5)
+    }
+  }
+
+  await width(page, 530)
+  const inbox = nav.locator('.pn-row > li > a[data-pn-item="inbox"]')
+  await expect(inbox).toHaveAttribute("data-pn-mode", "compact")
+  await expect(inbox.locator(".pn-badge")).toHaveText("3")
+  const inboxBox = (await inbox.boundingBox())!
+  expect(Math.abs(inboxBox.width - inboxBox.height)).toBeLessThan(0.5)
+})
+
+test("keeps item order and aligns each menu icon to its first text line", async ({ page }) => {
+  await page.goto("/?embed")
+  await page.evaluate(() => document.fonts.ready.then(() => null))
+  const nav = page.getByRole("navigation", { name: "Workspace" })
+  const topLinks = nav.locator(".pn-row > li > a")
+  const order = ["overview", "projects", "analytics", "library", "inbox", "settings"]
+  await expect(topLinks).toHaveCount(6)
+  expect(await topLinks.evaluateAll(links => links.map(link => link.getAttribute("data-pn-item")))).toEqual(order)
+
+  await width(page, 110)
+  const menu = nav.getByRole("button", { name: "Menu" })
+  await menu.click()
+  const panelLinks = nav.locator(".pn-panel a")
+  expect(await panelLinks.evaluateAll(links => links.map(link => link.getAttribute("data-pn-item")))).toEqual(order)
+  expect(await panelLinks.getByText("Library", {exact: true}).count()).toBe(1)
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeFocused()
+
+  await page.getByRole("button", { name: "Long labels" }).click()
+  await width(page, 360)
+  await nav.getByRole("button", { name: "More" }).click()
+  const library = nav.getByRole("link", { name: "Templates and documentation" })
+  const layout = await library.evaluate(link => {
+    const range = document.createRange()
+    range.selectNodeContents(link.querySelector(".pn-label")!)
+    const lines = [...range.getClientRects()]
+    const icon = link.querySelector(".pn-icon svg")!.getBoundingClientRect()
+    return { lines: lines.length, delta: Math.abs(icon.top + icon.height / 2 - lines[0].top - lines[0].height / 2) }
+  })
+  expect(layout.lines).toBeGreaterThan(1)
+  expect(layout.delta).toBeLessThan(3)
+})
+
+test("reports the rendered size of the whole demo panel", async ({ page }) => {
+  await page.goto("/?embed")
+  await width(page, 360)
+  await expect(page.locator("output")).toHaveText("360 px")
+  await page.locator(".workspace-frame").evaluate(element => { element.style.display = "none" })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(page.locator("output")).toHaveText("360 px")
+  await page.locator(".workspace-frame").evaluate(element => { element.style.display = "" })
+  await width(page, 392)
+  await expect(page.locator("output")).toHaveText("392 px")
+})
+
+test("the keyboard demonstration moves a focused link with the width", async ({ page }) => {
+  await page.goto("/?embed")
+  const nav = page.getByRole("navigation", { name: "Workspace" })
+  const overview = nav.getByRole("link", { name: "Overview" })
+  await overview.focus()
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.locator("output")).toHaveText("110 px")
+  await expect(nav.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true")
+  await expect(overview).toBeFocused()
+  await page.keyboard.press("ArrowRight")
+  await expect(nav.getByRole("button", { name: "More" })).toHaveCount(0)
+  await expect(overview).toBeFocused()
+})
+
+test("the phone embed shows the entire expanded menu without inner scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 326, height: 520 })
+  await page.goto("/?embed")
+  await page.getByRole("button", { name: "Long labels" }).click()
+  await width(page, 110)
+  const nav = page.getByRole("navigation", { name: "Workspace" })
+  const separation = await page.locator(".workspace-frame").evaluate(frame => {
+    const header = frame.querySelector(".workspace-header")!
+    const content = frame.querySelector(".workspace-content")!
+    return content.getBoundingClientRect().top - header.getBoundingClientRect().bottom
+  })
+  expect(separation).toBeGreaterThanOrEqual(10)
+  await nav.getByRole("button", { name: "Menu" }).click()
+  const geometry = await nav.locator(".pn-panel").evaluate(panel => ({
+    scrollHeight: panel.scrollHeight,
+    clientHeight: panel.clientHeight,
+    panelBottom: panel.getBoundingClientRect().bottom,
+    viewportBottom: innerHeight,
+  }))
+  expect(geometry.scrollHeight).toBeLessThanOrEqual(geometry.clientHeight)
+  expect(geometry.panelBottom).toBeLessThanOrEqual(geometry.viewportBottom)
+  await nav.getByRole("link", { name: "Workspace preferences" }).click()
+  await expect(page.locator(".workspace-title")).toHaveText("Workspace preferences")
+})

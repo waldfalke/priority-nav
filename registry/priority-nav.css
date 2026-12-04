@@ -1,5 +1,6 @@
 .pn-root {
   --pn-gap: .35rem;
+  --pn-control-size: 2.75rem;
   --pn-radius: .55rem;
   --pn-ink: CanvasText;
   --pn-surface: Canvas;
@@ -28,7 +29,7 @@
 .pn-control {
   display: inline-flex;
   box-sizing: border-box;
-  min-block-size: 2.75rem;
+  min-block-size: var(--pn-control-size);
   align-items: center;
   justify-content: center;
   gap: .42em;
@@ -42,6 +43,25 @@
   font-weight: 590;
   line-height: 1.25;
   text-decoration: none;
+}
+.pn-row > .pn-disclosure:not(:only-child) { margin-inline-start: auto; }
+.pn-link:is([data-pn-mode="compact"], [data-pn-measure="compact"]) {
+  position: relative;
+  inline-size: var(--pn-control-size);
+  block-size: var(--pn-control-size);
+  padding: 0;
+}
+.pn-link:is([data-pn-mode="compact"], [data-pn-measure="compact"]) .pn-badge {
+  position: absolute;
+  inset-block-start: .12rem;
+  inset-inline-end: .12rem;
+  display: block;
+  max-inline-size: 55%;
+  overflow: hidden;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pn-control:hover { background: var(--pn-hover); }
 .pn-control:focus-visible { outline: 2px solid var(--pn-focus); outline-offset: -2px; }
@@ -93,5 +113,10 @@
   white-space: nowrap;
 }
 .pn-probes { display: contents; }
-.pn-ruler .pn-control { max-inline-size: none; inline-size: max-content; }
+.pn-ruler .pn-control:not([data-pn-measure="compact"]) { max-inline-size: none; inline-size: max-content; }
 .pn-ruler .pn-trigger > span { white-space: nowrap; }
+
+/* Align the glyph to the first line when a menu label wraps. */
+.pn-panel .pn-link { align-items: baseline; }
+.pn-panel .pn-icon { display: inline-block; block-size: auto; line-height: inherit; }
+.pn-panel .pn-icon > svg { block-size: 1.12em; vertical-align: middle; vertical-align: calc((1cap - 1.12em) / 2); }
