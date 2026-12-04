@@ -162,7 +162,10 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
       {!!hidden.length && <li className="pn-disclosure">
         <button ref={trigger} type="button" className="pn-control pn-trigger"
           aria-expanded={open} aria-controls={panelId}
-          onClick={() => setOpen(previous => !previous)}>
+          onClick={event => {
+            event.currentTarget.focus({ preventScroll: true })
+            setOpen(previous => !previous)
+          }}>
           <DisclosureContent label={visibleCount ? moreLabel : menuLabel} />
         </button>
         <ul className="pn-panel" id={panelId} hidden={!open}>
