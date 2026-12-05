@@ -18,6 +18,7 @@
   margin: 0;
 }
 .pn-row {
+  position: relative;
   display: flex;
   align-items: center;
   inline-size: 100%;
@@ -44,7 +45,7 @@
   line-height: 1.25;
   text-decoration: none;
 }
-.pn-row > .pn-disclosure:not(:only-child) { margin-inline-start: auto; }
+.pn-row > .pn-disclosure:not(:only-child) { position: absolute; inset-inline-end: 0; z-index: 1; }
 .pn-link:is([data-pn-mode="compact"], [data-pn-measure="compact"]) {
   position: relative;
   inline-size: var(--pn-control-size);
@@ -103,6 +104,7 @@
 .pn-panel[hidden] { display: none; }
 .pn-row > .pn-disclosure:only-child .pn-panel { inset-inline: 0 auto; }
 .pn-panel .pn-link { display: flex; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.pn-exit-layer { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .pn-ruler {
   position: absolute;
   inset: 0 auto auto 0;

@@ -76,12 +76,10 @@ test("keeps More aligned and compact icons square, including the inbox badge", a
     })).toBeLessThan(0.5)
     const compact = nav.locator('.pn-row > li > a[data-pn-mode="compact"]')
     await expect(compact.first()).toBeVisible()
-    const differences = await compact.evaluateAll(links => links.map(link => {
+    await expect.poll(() => compact.evaluateAll(links => links.length > 0 && links.every(link => {
       const box = link.getBoundingClientRect()
-      return Math.abs(box.width - box.height)
-    }))
-    expect(differences.length).toBeGreaterThan(0)
-    for (const difference of differences) expect(difference).toBeLessThan(0.5)
+      return Math.abs(box.width - box.height) < 0.5
+    }))).toBe(true)
   }
 
   await width(page, 530)
@@ -221,4 +219,64 @@ test("holds the press feedback until a touch finishes or is cancelled", async ({
   }
   await expect(page.getByRole("button", { name: "Long labels" })).toHaveAttribute("aria-pressed", "false")
   await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false")
+})
+
+
+test("softens row movement around More and respects reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto("/?embed")
+  await page.evaluate(() => document.fonts.ready.then(() => null))
+  await page.getByRole("button", { name: "Long labels" }).click()
+  await width(page, 350)
+  const projects = page.locator('.pn-row [data-pn-item="projects"]')
+  await projects.evaluate(el => Promise.allSettled(el.getAnimations().map(animation => animation.finished)))
+  const start = (await projects.boundingBox())!.x
+  const movement = await page.evaluate(async () => {
+    const slider = document.querySelector<HTMLInputElement>("input[type=range]")!
+    const link = document.querySelector<HTMLAnchorElement>('.pn-row [data-pn-item="projects"]')!
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+    set.call(slider, "450")
+    slider.dispatchEvent(new Event("input", { bubbles: true }))
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const animation = link.getAnimations().find(animation => animation.id === "priority-nav-layout")
+    const first = link.getBoundingClientRect().left
+    if (animation) await animation.finished
+    return { animated: Boolean(animation), first, settled: link.getBoundingClientRect().left }
+  })
+  expect(movement.animated).toBe(true)
+  expect(movement.first).toBeGreaterThan(movement.settled)
+  expect(movement.settled).toBeLessThan(start - 75)
+
+  const shrinking = await page.evaluate(async () => {
+    const slider = document.querySelector<HTMLInputElement>("input[type=range]")!
+    const trigger = document.querySelector<HTMLButtonElement>(".pn-trigger")!
+    const row = trigger.closest(".pn-row")!
+    const layer = document.querySelector(".pn-exit-layer")!
+    const size = () => ({
+      width: trigger.getBoundingClientRect().width,
+      height: row.getBoundingClientRect().height,
+      edge: Math.abs(trigger.getBoundingClientRect().right - row.getBoundingClientRect().right),
+    })
+    const before = size()
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+    set.call(slider, "350")
+    slider.dispatchEvent(new Event("input", { bubbles: true }))
+    const sizes = [size()]
+    await new Promise(resolve => requestAnimationFrame(() => { sizes.push(size()); resolve(null) }))
+    await new Promise(resolve => requestAnimationFrame(() => { sizes.push(size()); resolve(null) }))
+    return { before, sizes, departing: layer.children.length, hidden: layer.getAttribute("aria-hidden") }
+  })
+  expect(shrinking.departing).toBeGreaterThan(0)
+  expect(shrinking.hidden).toBe("true")
+  for (const dimensions of shrinking.sizes) {
+    expect(dimensions.width).toBeCloseTo(shrinking.before.width)
+    expect(dimensions.height).toBeCloseTo(shrinking.before.height)
+    expect(dimensions.edge).toBeLessThan(.5)
+  }
+  await expect(page.locator(".pn-exit-layer a")).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await width(page, 450)
+  await expect(page.locator("output")).toHaveText("450 px")
+  expect(await projects.evaluate(el => el.getAnimations().length)).toBe(0)
 })

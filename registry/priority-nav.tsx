@@ -56,14 +56,42 @@ function DisclosureContent({ label }: { label: string }) {
   </>
 }
 
+const rowLinkSelector = ":scope > li > a[data-pn-item]"
+const layoutMotion = { id: "priority-nav-layout", duration: 110, easing: "cubic-bezier(.2, .65, .35, 1)" }
+
+function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) {
+  const box = link.getBoundingClientRect()
+  const bounds = layer.getBoundingClientRect()
+  const copy = link.cloneNode(true) as HTMLAnchorElement
+  copy.removeAttribute("href")
+  copy.removeAttribute("data-pn-item")
+  copy.removeAttribute("id")
+  for (const child of copy.querySelectorAll("[id]")) child.removeAttribute("id")
+  Object.assign(copy.style, {
+    position: "absolute",
+    left: `${box.left - bounds.left}px`,
+    top: `${box.top - bounds.top}px`,
+    inlineSize: `${box.width}px`,
+  })
+  layer.append(copy)
+  const animation = copy.animate([
+    { opacity: 1 },
+    { opacity: 0, transform: rtl ? "translateX(-10px)" : "translateX(10px)" },
+  ], layoutMotion)
+  void animation.finished.then(() => copy.remove(), () => copy.remove())
+}
+
 export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Menu", className, dir }: PriorityNavProps) {
   const panelId = useId()
   const root = useRef<HTMLElement>(null)
   const row = useRef<HTMLUListElement>(null)
+  const exitLayer = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const focusAfterResize = useRef<string | null>(null)
   const latest = useRef<Presentation[]>([])
+  const previousPositions = useRef<Map<string, number> | null>(null)
+  const rowAnimations = useRef(new WeakMap<HTMLAnchorElement, Animation>())
   const [presentations, setPresentations] = useState<Presentation[]>([])
   const [open, setOpen] = useState(false)
   const hidden = items.filter((_, i) => (presentations[i] ?? "hidden") === "hidden")
@@ -93,6 +121,22 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
       const gap = Number.parseFloat(getComputedStyle(list!).columnGap) || 0
       const next = fitNavigation(widths, list!.getBoundingClientRect().width, gap, disclosureWidth)
       if (next.length === current.length && next.every((mode, index) => mode === current[index])) return
+
+      const layer = exitLayer.current
+      layer?.replaceChildren()
+      const allowMotion = nav!.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: no-preference)").matches
+      previousPositions.current = null
+      if (current.length && allowMotion && typeof list!.animate === "function") {
+        const links = Array.from(list!.querySelectorAll<HTMLAnchorElement>(rowLinkSelector))
+        previousPositions.current = new Map(links.map(link => [link.dataset.pnItem!, link.getBoundingClientRect().left]))
+        if (layer && next.includes("hidden")) {
+          const hiddenIds = new Set(items.filter((_, index) => next[index] === "hidden").map(item => item.id))
+          const rtl = getComputedStyle(list!).direction === "rtl"
+          for (const link of links) {
+            if (hiddenIds.has(link.dataset.pnItem!)) animateExit(link, layer, rtl)
+          }
+        }
+      }
 
       const active = nav!.ownerDocument.activeElement
       const activeLink = active?.closest<HTMLElement>("[data-pn-item]")
@@ -128,6 +172,30 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
   }, [items, moreLabel, menuLabel, className, dir])
 
   useLayoutEffect(() => {
+    const positions = previousPositions.current
+    previousPositions.current = null
+    if (positions && row.current) {
+      const links = Array.from(row.current.querySelectorAll<HTMLAnchorElement>(rowLinkSelector))
+      const animations = rowAnimations.current
+      for (const link of links) animations.get(link)?.cancel()
+      const bounds = row.current.getBoundingClientRect()
+      const moves = links.map(link => {
+        const previousLeft = positions.get(link.dataset.pnItem!)
+        const { left, right } = link.getBoundingClientRect()
+        const offset = previousLeft === undefined ? null
+          : Math.max(bounds.left - left, Math.min(bounds.right - right, previousLeft - left))
+        return { link, offset }
+      })
+
+      for (const { link, offset } of moves) {
+        if (offset === null) {
+          animations.set(link, link.animate([{ opacity: .48 }, { opacity: 1 }], layoutMotion))
+        } else if (Math.abs(offset) >= .5) {
+          animations.set(link, link.animate([{ transform: `translateX(${offset}px)` }, { transform: "none" }], layoutMotion))
+        }
+      }
+    }
+
     const id = focusAfterResize.current
     if (!id) return
     const links = Array.from(root.current?.querySelectorAll<HTMLAnchorElement>("[data-pn-item]") ?? [])
@@ -191,6 +259,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
         </ul>
       </li>}
     </ul>
+    <div ref={exitLayer} className="pn-exit-layer" aria-hidden="true" inert />
     <div ref={ruler} className="pn-ruler" aria-hidden="true" inert>
       {items.map((item, index) => <div key={item.id} className="pn-probes">
         <span className="pn-control pn-link" data-pn-index={index} data-pn-measure="full"
