@@ -33,6 +33,7 @@ const maxWidth = 850
 
 function App() {
   const embed = new URLSearchParams(location.search).has("embed")
+  const [iconMenu, setIconMenu] = useState(false)
   const [long, setLong] = useState(false)
   const [selected, setSelected] = useState(() => destinations.find(item => "#" + item.id === location.hash)?.id ?? "overview")
   const [requestedWidth, setRequestedWidth] = useState(maxWidth)
@@ -78,7 +79,11 @@ function App() {
     <section className="instrument" aria-label="Interactive example">
       <div className="instrument-controls">
         <label htmlFor="demo-width">Navigation width {width > 0 && <output htmlFor="demo-width">{width} px</output>}</label>
-        <button type="button" className="label-switch" aria-pressed={long} {...touchPressHandlers} onClick={() => setLong(previous => !previous)}>Long labels</button>
+        <div className="demo-options">
+          <button type="button" className="label-switch" aria-pressed={long} {...touchPressHandlers} onClick={() => setLong(previous => !previous)}>Long labels</button>
+          <button type="button" className="label-switch" aria-label="Icon trigger" aria-pressed={iconMenu}
+            {...touchPressHandlers} onClick={() => setIconMenu(previous => !previous)}>Icon</button>
+        </div>
         {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
           onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
       </div>
@@ -91,7 +96,7 @@ function App() {
             event.preventDefault()
             setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
           }}>
-            <PriorityNav label="Workspace" items={items} />
+            <PriorityNav label="Workspace" items={items} disclosure={iconMenu ? "icon" : "text"} />
           </div>
           <div className="workspace-content" aria-live="polite">
             <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>

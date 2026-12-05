@@ -17,6 +17,7 @@ export type PriorityNavItem = {
 export type PriorityNavProps = {
   items: readonly PriorityNavItem[]
   label: string
+  disclosure?: "text" | "icon"
   moreLabel?: string
   menuLabel?: string
   className?: string
@@ -47,7 +48,13 @@ export const touchPressHandlers = {
   onLostPointerCapture: clearTouchPress,
 }
 
-function DisclosureContent({ label }: { label: string }) {
+function DisclosureContent({ label, iconOnly }: { label: string; iconOnly: boolean }) {
+  if (iconOnly) {
+    return <svg className="pn-menu-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"
+      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M3 4h10" /><path d="M3 8h10" /><path d="M3 12h10" />
+    </svg>
+  }
   return <>
     <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
       {[3, 8, 13].map(x => <circle key={x} cx={x} cy="8" r="1.25" />)}
@@ -81,7 +88,7 @@ function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) 
   void animation.finished.then(() => copy.remove(), () => copy.remove())
 }
 
-export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Menu", className, dir }: PriorityNavProps) {
+export function PriorityNav({ items, label, disclosure = "text", moreLabel = "More", menuLabel = "Menu", className, dir }: PriorityNavProps) {
   const panelId = useId()
   const root = useRef<HTMLElement>(null)
   const row = useRef<HTMLUListElement>(null)
@@ -96,6 +103,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
   const [presentations, setPresentations] = useState<Presentation[]>([])
   const [open, setOpen] = useState(false)
   const hidden = items.filter((_, i) => (presentations[i] ?? "hidden") === "hidden")
+  const iconOnly = disclosure === "icon"
   const visibleCount = items.length - hidden.length
 
   useLayoutEffect(() => {
@@ -188,7 +196,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
       reducedMotion?.removeEventListener("change", onMotionPreferenceChange)
       observer.disconnect()
     }
-  }, [items, moreLabel, menuLabel, className, dir])
+  }, [items, moreLabel, menuLabel, iconOnly, className, dir])
 
   useLayoutEffect(() => {
     const positions = previousPositions.current
@@ -270,13 +278,13 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
         return mode !== "hidden" && <li key={item.id}>{link(item, mode)}</li>
       })}
       {!!hidden.length && <li className="pn-disclosure">
-        <button ref={trigger} type="button" className="pn-control pn-trigger"
-          aria-expanded={open} aria-controls={panelId} {...touchPressHandlers}
+        <button ref={trigger} type="button" className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined}
+          aria-expanded={open} aria-controls={panelId} aria-label={iconOnly ? (visibleCount ? moreLabel : menuLabel) : undefined} {...touchPressHandlers}
           onClick={event => {
             event.currentTarget.focus({ preventScroll: true })
             setOpen(previous => !previous)
           }}>
-          <DisclosureContent label={visibleCount ? moreLabel : menuLabel} />
+          <DisclosureContent iconOnly={iconOnly} label={visibleCount ? moreLabel : menuLabel} />
         </button>
         <ul className="pn-panel" id={panelId} hidden={!open}>
           {hidden.map(item => <li key={item.id}>{link(item, "full", true)}</li>)}
@@ -292,7 +300,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
           <span className="pn-control pn-link" data-pn-index={index} data-pn-measure="compact"
             aria-current={item.current ? "page" : undefined}><ItemContent item={item} mode="compact" /></span>}
       </div>)}
-      <span className="pn-control pn-trigger" data-pn-more=""><DisclosureContent label={moreLabel} /></span>
+      <span className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined} data-pn-more=""><DisclosureContent iconOnly={iconOnly} label={moreLabel} /></span>
     </div>
   </nav>
 }

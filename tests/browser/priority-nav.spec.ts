@@ -300,3 +300,31 @@ test("updates a React-driven width even without a row resize notification", asyn
   await width(page, 110)
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
 })
+
+test("switches between text and the animated accessible icon in both demos", async ({ page }) => {
+  await page.setViewportSize({ width: 324, height: 518 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  for (const url of ["/", "/?embed"]) {
+    await page.goto(url)
+    await width(page, 110)
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    await expect(menu).toHaveText("Menu")
+    const toggle = page.getByRole("button", { name: "Icon trigger" })
+    await toggle.click()
+    await expect(menu).toHaveText("")
+    const box = (await menu.boundingBox())!
+    expect(box.width).toBeCloseTo(box.height, 1)
+    await menu.press("Enter")
+    await expect(menu).toHaveAttribute("aria-expanded", "true")
+    expect((await menu.boundingBox())!.width).toBeCloseTo(box.width, 1)
+    await expect(menu.locator("path").first()).toHaveCSS("transition-duration", "0.15s, 0.1s")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect(menu.locator("path").first()).toHaveCSS("transition-duration", "0s")
+    await menu.press("Escape")
+    await expect(menu).toBeFocused()
+    await expect(menu).toHaveAttribute("aria-expanded", "false")
+    await toggle.click()
+    await expect(menu).toHaveText("Menu")
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+  }
+})

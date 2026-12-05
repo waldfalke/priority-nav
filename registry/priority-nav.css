@@ -123,3 +123,13 @@
 .pn-panel-content { display: flex; align-items: baseline; gap: .42em; min-inline-size: 0; }
 .pn-panel .pn-icon { display: inline-block; block-size: auto; line-height: inherit; }
 .pn-panel .pn-icon > svg { block-size: 1.12em; vertical-align: middle; vertical-align: calc((1cap - 1.12em) / 2); }
+
+.pn-trigger[data-pn-icon-only], .pn-ruler .pn-trigger[data-pn-icon-only] { inline-size: var(--pn-control-size); padding: 0; }
+.pn-menu-icon { flex: none; }
+.pn-menu-icon path { transform-box: fill-box; transform-origin: center; }
+.pn-trigger[aria-expanded=true] .pn-menu-icon path:first-child { transform: translateY(4px) rotate(45deg); }
+.pn-trigger[aria-expanded=true] .pn-menu-icon path:nth-child(2) { opacity: 0; }
+.pn-trigger[aria-expanded=true] .pn-menu-icon path:last-child { transform: translateY(-4px) rotate(-45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .pn-menu-icon path { transition: transform 150ms ease, opacity 100ms ease; }
+}

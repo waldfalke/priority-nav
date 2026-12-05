@@ -96,3 +96,4 @@ input[type=range] {
 .demo-embed .label-switch, .demo-embed input[type=range] { min-block-size: 44px; }
 .demo-embed .instrument-controls { gap: .25rem .7rem; padding-block: .45rem; }
 .demo-embed .ruler-track { block-size: .625rem; }
+.demo-options { display: flex; gap: .35rem; }
