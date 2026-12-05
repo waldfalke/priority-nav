@@ -507,8 +507,10 @@ test("keeps a clipped host's menu clickable and preserves focus as a sibling col
   await expect(menu.getByRole("link").first()).toBeFocused()
   await page.keyboard.press("Shift+Tab")
   await expect(trigger).toBeFocused()
-  await page.keyboard.press("Tab")
-  await expect(menu.getByRole("link").first()).toBeFocused()
+  for (const hiddenLink of await menu.getByRole("link").all()) {
+    await page.keyboard.press("Tab")
+    await expect(hiddenLink).toBeFocused()
+  }
   await page.keyboard.press("Escape")
   await expect(menu).toBeHidden()
   await expect(trigger).toBeFocused()

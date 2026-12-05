@@ -345,7 +345,8 @@ export function PriorityNav({
     panel={
       <ul ref={panel} className="pn-panel" id={panelId} popover="manual" hidden={!open} data-slot="overflow-panel">
         {hidden.map(item => <li key={item.id}>
-          <PriorityNavLink item={item} mode="full" inPanel slots={slots} onClick={() => {
+          {/* Keep disclosure links in the tab order in WebKit. */}
+          <PriorityNavLink item={item} mode="full" inPanel slots={slots} tabIndex={0} onClick={() => {
             trigger.current?.focus({ preventScroll: true })
             setOpen(false)
           }} />
