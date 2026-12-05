@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
 async function width(page: Page, value: number) {
-  await page.getByRole("slider", { name: "Panel width" }).fill(String(value))
+  await page.getByRole("slider", { name: "Navigation width" }).fill(String(value))
 }
 
 test("all four presentations keep one accessible link for each destination", async ({ page }) => {
@@ -76,10 +76,12 @@ test("keeps More aligned and compact icons square, including the inbox badge", a
     })).toBeLessThan(0.5)
     const compact = nav.locator('.pn-row > li > a[data-pn-mode="compact"]')
     await expect(compact.first()).toBeVisible()
-    for (const link of await compact.all()) {
-      const box = (await link.boundingBox())!
-      expect(Math.abs(box.width - box.height)).toBeLessThan(0.5)
-    }
+    const differences = await compact.evaluateAll(links => links.map(link => {
+      const box = link.getBoundingClientRect()
+      return Math.abs(box.width - box.height)
+    }))
+    expect(differences.length).toBeGreaterThan(0)
+    for (const difference of differences) expect(difference).toBeLessThan(0.5)
   }
 
   await width(page, 530)
@@ -123,7 +125,7 @@ test("keeps item order and aligns each menu icon to its first text line", async 
   expect(layout.delta).toBeLessThan(3)
 })
 
-test("reports the rendered size of the whole demo panel", async ({ page }) => {
+test("reports the rendered size of the navigation panel", async ({ page }) => {
   await page.goto("/?embed")
   await width(page, 360)
   await expect(page.locator("output")).toHaveText("360 px")
@@ -172,4 +174,51 @@ test("the phone embed shows the entire expanded menu without inner scrolling", a
   expect(geometry.panelBottom).toBeLessThanOrEqual(geometry.viewportBottom)
   await nav.getByRole("link", { name: "Workspace preferences" }).click()
   await expect(page.locator(".workspace-title")).toHaveText("Workspace preferences")
+})
+
+
+test("starts with the available width and isolates the preview card from resizing", async ({ page }) => {
+  await page.setViewportSize({ width: 324, height: 518 })
+  await page.addInitScript(() => {
+    function recordFirstFrame() {
+      const slider = document.querySelector<HTMLInputElement>("input[type=range]")
+      if (slider) document.documentElement.dataset.firstRangeMax = slider.max
+      else requestAnimationFrame(recordFirstFrame)
+    }
+    requestAnimationFrame(recordFirstFrame)
+  })
+  await page.goto("/?embed")
+  const slider = page.getByRole("slider")
+  await expect(page.locator("html")).toHaveAttribute("data-first-range-max", /^[1-3]\d\d$/)
+
+  const card = page.locator(".workspace-content")
+  const fullCardWidth = (await card.boundingBox())!.width
+  await slider.press("Home")
+  await expect(page.locator("output")).toHaveText("110 px")
+  expect((await page.locator(".workspace-header").boundingBox())!.width).toBeCloseTo(110, 1)
+  expect((await card.boundingBox())!.width).toBe(fullCardWidth)
+  expect(fullCardWidth).toBeGreaterThan(220)
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
+
+  await page.setViewportSize({ width: 507, height: 518 })
+  await expect.poll(async () => Number(await slider.getAttribute("max"))).toBeGreaterThan(400)
+  await slider.press("End")
+  await expect.poll(async () => Number(await slider.inputValue())).toBe(Number(await slider.getAttribute("max")))
+  expect((await page.locator(".workspace-header").boundingBox())!.width).toBeCloseTo(Number(await slider.inputValue()), 1)
+  expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBe(507)
+})
+
+
+test("holds the press feedback until a touch finishes or is cancelled", async ({ page }) => {
+  await page.goto("/?embed")
+  await width(page, 110)
+  for (const name of ["Long labels", "Menu"]) {
+    const button = page.getByRole("button", { name, exact: true })
+    await button.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true })
+    await expect(button).toHaveAttribute("data-pn-pressed", "")
+    await button.dispatchEvent("pointercancel", { pointerType: "touch", isPrimary: true })
+    await expect(button).not.toHaveAttribute("data-pn-pressed", "")
+  }
+  await expect(page.getByRole("button", { name: "Long labels" })).toHaveAttribute("aria-pressed", "false")
+  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false")
 })

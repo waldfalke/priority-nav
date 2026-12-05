@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { PriorityNav, type PriorityNavItem } from "../registry/priority-nav"
+import { PriorityNav, touchPressHandlers, type PriorityNavItem } from "../registry/priority-nav"
 import "@fontsource-variable/dm-sans"
 import "@fontsource/space-mono/latin-400.css"
 import "./demo.css"
@@ -28,28 +28,35 @@ function icon(index: number) {
   </svg>
 }
 
+const minWidth = 110
+const maxWidth = 850
+
 function App() {
   const embed = new URLSearchParams(location.search).has("embed")
   const [long, setLong] = useState(false)
   const [selected, setSelected] = useState(() => destinations.find(item => "#" + item.id === location.hash)?.id ?? "overview")
-  const [width, setWidth] = useState(850)
-  const [actualWidth, setActualWidth] = useState<number | null>(null)
-  const frame = useRef<HTMLDivElement>(null)
+  const [requestedWidth, setRequestedWidth] = useState(maxWidth)
+  const [availableWidth, setAvailableWidth] = useState(0)
+  const stage = useRef<HTMLDivElement>(null)
+  const minimum = Math.min(minWidth, availableWidth)
+  const width = Math.min(requestedWidth, availableWidth)
   useEffect(() => {
     const readHash = () => setSelected(destinations.find(item => "#" + item.id === location.hash)?.id ?? "overview")
     window.addEventListener("hashchange", readHash)
     return () => window.removeEventListener("hashchange", readHash)
   }, [])
   useLayoutEffect(() => {
-    const panel = frame.current
-    if (!panel) return
-    const readWidth = () => {
-      const measured = Math.round(panel.getBoundingClientRect().width)
-      if (measured > 0) setActualWidth(measured)
+    const container = stage.current
+    if (!container) return
+    function updateAvailableWidth(contentWidth: number) {
+      if (contentWidth > 0) setAvailableWidth(Math.min(maxWidth, Math.floor(contentWidth)))
     }
-    readWidth()
-    const resize = new ResizeObserver(readWidth)
-    resize.observe(panel, { box: "border-box" })
+
+    const style = getComputedStyle(container)
+    updateAvailableWidth(container.getBoundingClientRect().width
+      - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
+    const resize = new ResizeObserver(([entry]) => updateAvailableWidth(entry.contentRect.width))
+    resize.observe(container)
     return () => resize.disconnect()
   }, [])
   const items = useMemo<PriorityNavItem[]>(() => destinations.map((item, index) => ({
@@ -70,20 +77,19 @@ function App() {
     </>}
     <section className="instrument" aria-label="Interactive example">
       <div className="instrument-controls">
-        <label htmlFor="demo-width">Container width <output htmlFor="demo-width">{actualWidth === null ? "—" : actualWidth + " px"}</output></label>
-        <button type="button" className="label-switch" aria-pressed={long} onClick={() => setLong(previous => !previous)}>Long labels</button>
-        <input id="demo-width" type="range" aria-label="Panel width" min="110" max="850" value={width}
-          onChange={event => setWidth(event.currentTarget.valueAsNumber)}
-          style={{ "--progress": (width - 110) * 100 / 740 + "%" } as CSSProperties} />
+        <label htmlFor="demo-width">Navigation width {width > 0 && <output htmlFor="demo-width">{width} px</output>}</label>
+        <button type="button" className="label-switch" aria-pressed={long} {...touchPressHandlers} onClick={() => setLong(previous => !previous)}>Long labels</button>
+        {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
+          onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
       </div>
       <div className="ruler-track" aria-hidden="true" />
-      <div className="test-bed">
-        <div className="workspace-frame" ref={frame} style={{ inlineSize: width }}>
-          <div className="workspace-header" onKeyDown={event => {
+      <div className="test-bed" ref={stage}>
+        <div className="workspace-frame">
+          <div className="workspace-header" style={{ inlineSize: width || undefined }} onKeyDown={event => {
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
             event.preventDefault()
-            setWidth(event.key === "ArrowLeft" ? 110 : 850)
+            setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
           }}>
             <PriorityNav label="Workspace" items={items} />
           </div>

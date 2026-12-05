@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { fitNavigation, type ItemWidth, type Presentation } from "./fit-navigation"
 import "./priority-nav.css"
 
@@ -29,6 +29,22 @@ function ItemContent({ item, mode }: { item: PriorityNavItem; mode: "full" | "co
     {mode === "full" && <span className="pn-label">{item.label}</span>}
     {item.badge != null && <span className="pn-badge" aria-hidden="true">{item.badge}</span>}
   </>
+}
+
+function clearTouchPress(event: ReactPointerEvent<HTMLButtonElement>) {
+  event.currentTarget.removeAttribute("data-pn-pressed")
+}
+
+export const touchPressHandlers = {
+  onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.isPrimary && event.pointerType !== "mouse") {
+      event.currentTarget.setAttribute("data-pn-pressed", "")
+    }
+  },
+  onPointerUp: clearTouchPress,
+  onPointerCancel: clearTouchPress,
+  onPointerLeave: clearTouchPress,
+  onLostPointerCapture: clearTouchPress,
 }
 
 function DisclosureContent({ label }: { label: string }) {
@@ -139,7 +155,9 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
       aria-description={item.badge == null ? undefined : String(item.badge)}
       aria-current={item.current ? "page" : undefined}
       onClick={inPanel ? () => { trigger.current?.focus({ preventScroll: true }); setOpen(false) } : undefined}>
-      <ItemContent item={item} mode={mode} />
+      {inPanel ? (
+        <span className="pn-panel-content"><ItemContent item={item} mode={mode} /></span>
+      ) : <ItemContent item={item} mode={mode} />}
     </a>
   }
 
@@ -161,7 +179,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
       })}
       {!!hidden.length && <li className="pn-disclosure">
         <button ref={trigger} type="button" className="pn-control pn-trigger"
-          aria-expanded={open} aria-controls={panelId}
+          aria-expanded={open} aria-controls={panelId} {...touchPressHandlers}
           onClick={event => {
             event.currentTarget.focus({ preventScroll: true })
             setOpen(previous => !previous)

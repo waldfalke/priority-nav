@@ -42,6 +42,8 @@ output { color: var(--accent); font: .81rem "Space Mono", monospace; white-space
   font-size: .8rem;
 }
 .label-switch[aria-pressed=true] { color: white; background: var(--accent); border-color: var(--accent); }
+.label-switch:is(:active, [data-pn-pressed]) { background: #e4e6ff; }
+.label-switch[aria-pressed=true]:is(:active, [data-pn-pressed]) { background: color-mix(in srgb, var(--accent) 84%, var(--ink)); }
 input[type=range] {
   grid-column: 1 / -1;
   cursor: ew-resize;
@@ -75,9 +77,9 @@ input[type=range] {
   background: var(--instrument);
   box-shadow: .2rem .2rem 0 #dce0fa;
 }
-.workspace-header { padding: .55rem; }
+.workspace-header { max-inline-size: 100%; padding: .55rem; }
 .workspace-header .pn-root { --pn-active: #e4e6ff; --pn-hover: #f0f0ff; --pn-line: #b7bfeb; --pn-focus: var(--accent); --pn-surface: var(--instrument); }
-.workspace-content { display: flex; flex-wrap: wrap; align-items: start; gap: .65rem; padding: .85rem; }
+.workspace-content { inline-size: min(100%, 24rem); display: flex; flex-wrap: wrap; align-items: start; gap: .65rem; padding: .85rem; }
 .workspace-content > div { min-inline-size: 0; }
 .workspace-glyph { display: grid; place-items: center; flex: none; inline-size: 2.05rem; block-size: 2.05rem; border-radius: .35rem; background: #e4e6ff; color: var(--accent); }
 .workspace-glyph svg { inline-size: 1.15rem; }
@@ -85,8 +87,12 @@ input[type=range] {
 .workspace-description { font-size: .82rem; color: var(--subtle); margin: 0; max-inline-size: 41ch; overflow-wrap: anywhere; }
 .demo-footer { font-size: .9rem; margin-block-start: 1.3rem; }
 .demo-footer p { margin: 0; max-inline-size: 69ch; color: var(--subtle); }
-.demo-embed { display: grid; min-block-size: 100vh; padding: .16rem; }
+.demo-embed { display: grid; grid-template-columns: minmax(0, 1fr); min-block-size: 100vh; padding: .16rem; }
 .demo-embed .instrument { display: flex; flex-direction: column; }
 .demo-embed .test-bed { flex: 1; }
 .demo-embed .pn-panel { max-block-size: none; }
 .demo-embed .test-bed { min-block-size: 17.5rem; }
+
+.demo-embed .label-switch, .demo-embed input[type=range] { min-block-size: 44px; }
+.demo-embed .instrument-controls { gap: .25rem .7rem; padding-block: .45rem; }
+.demo-embed .ruler-track { block-size: .625rem; }
