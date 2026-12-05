@@ -110,7 +110,12 @@ export function PriorityNav({
       const gap = Number.parseFloat(getComputedStyle(list!).columnGap) || 0
       const available = list!.getBoundingClientRect().width
       const currentReserve = current[currentIndex] === "hidden" ? currentDisclosureWidth : disclosureWidth
-      if (retainOpen && sameItems && occupiedWidth(widths, current, gap, currentReserve) <= available) return
+      if (retainOpen && sameItems) {
+        const firstHidden = current.indexOf("hidden")
+        const lastVisibleGroup = widths[firstHidden - 1]?.group
+        const splitsGroup = lastVisibleGroup && lastVisibleGroup === widths[firstHidden]?.group
+        if (!splitsGroup && occupiedWidth(widths, current, gap, currentReserve) <= available) return
+      }
 
       let next = fitNavigation(widths, available, gap, disclosureWidth, fitPolicy)
       if (next[currentIndex] === "hidden") {

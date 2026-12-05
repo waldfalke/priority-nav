@@ -66,7 +66,7 @@ Resize the navigation in the [live demo](https://waldfalke.github.io/priority-na
 | --- | --- |
 | `fitPolicy="preserve-labels"` | Keeps full labels at wider sizes. More space can stay empty before the next item fits. The default `maximize-items` exposes the longest fitting prefix. |
 | `showCurrentInOverflow` | Shows the current section name on the disclosure while that section is hidden. |
-| `keepOpenLayout` | Keeps the open list stable while the original row still fits and item identities stay the same. A removed item disappears immediately. |
+| `keepOpenLayout` | Keeps the open list stable while the row fits, item identities stay the same, and no group is split. A removed item disappears immediately. |
 | `showOverflowBadge={false}` | Hides the overflow badge. Individual items retain their badges. |
 | `item.group` | Give consecutive items the same group ID to keep them in the row or overflow together. |
 

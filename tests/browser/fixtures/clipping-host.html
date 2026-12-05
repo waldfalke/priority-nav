@@ -6,7 +6,7 @@
   <style>
     body { font: 16px system-ui; margin: 24px; }
     #grid { display: grid; width: min(100%, 900px); grid-template-columns: minmax(0, 1fr) 0px; }
-    #grid[data-inspector] { grid-template-columns: minmax(0, 1fr) 690px; }
+    #grid[data-inspector] { grid-template-columns: minmax(0, 1fr) var(--inspector-width, 690px); }
     #nav-column { overflow: hidden; height: 44px; }
   </style>
 </head>
