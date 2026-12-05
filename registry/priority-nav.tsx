@@ -107,6 +107,19 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
     const more = measure.querySelector<HTMLElement>("[data-pn-more]")!
     const widths: ItemWidth[] = items.map(() => ({ full: 0 }))
     let disclosureWidth = 0
+    const reducedMotion = nav.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)")
+
+    function cancelRowMotion() {
+      previousPositions.current = null
+      exitLayer.current?.replaceChildren()
+      for (const link of list!.querySelectorAll<HTMLAnchorElement>(rowLinkSelector)) {
+        rowAnimations.current.get(link)?.cancel()
+      }
+    }
+
+    function onMotionPreferenceChange() {
+      if (reducedMotion?.matches) cancelRowMotion()
+    }
 
     function readIntrinsicWidths() {
       for (const probe of probes) {
@@ -124,9 +137,9 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
 
       const layer = exitLayer.current
       layer?.replaceChildren()
-      const allowMotion = nav!.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: no-preference)").matches
+      if (reducedMotion?.matches) cancelRowMotion()
       previousPositions.current = null
-      if (current.length && allowMotion && typeof list!.animate === "function") {
+      if (current.length && reducedMotion && !reducedMotion.matches && typeof list!.animate === "function") {
         const links = Array.from(list!.querySelectorAll<HTMLAnchorElement>(rowLinkSelector))
         previousPositions.current = new Map(links.map(link => [link.dataset.pnItem!, link.getBoundingClientRect().left]))
         if (layer && next.includes("hidden")) {
@@ -168,7 +181,11 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
     observer.observe(list)
     observer.observe(more, { box: "border-box" })
     for (const probe of probes) observer.observe(probe, { box: "border-box" })
-    return () => observer.disconnect()
+    reducedMotion?.addEventListener("change", onMotionPreferenceChange)
+    return () => {
+      reducedMotion?.removeEventListener("change", onMotionPreferenceChange)
+      observer.disconnect()
+    }
   }, [items, moreLabel, menuLabel, className, dir])
 
   useLayoutEffect(() => {

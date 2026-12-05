@@ -276,7 +276,8 @@ test("softens row movement around More and respects reduced motion", async ({ pa
   await expect(page.locator(".pn-exit-layer a")).toHaveCount(0)
 
   await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect.poll(() => page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true)
   await width(page, 450)
-  await expect(page.locator("output")).toHaveText("450 px")
+  await expect(page.locator('.pn-row [data-pn-item="analytics"]')).toBeVisible()
   expect(await projects.evaluate(el => el.getAnimations().length)).toBe(0)
 })
