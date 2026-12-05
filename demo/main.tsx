@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import { PriorityNav, touchPressHandlers, type PriorityNavItem } from "../registry/priority-nav"
 import "@fontsource-variable/dm-sans"
 import "@fontsource/space-mono/latin-400.css"
+import { badgeSlots } from "./design-system-slots"
 import "./demo.css"
 
 const paths = [
@@ -96,7 +97,7 @@ function App() {
             event.preventDefault()
             setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
           }}>
-            <PriorityNav label="Workspace" items={items} disclosure={iconMenu ? "icon" : "text"} />
+            <PriorityNav label="Workspace" items={items} slots={badgeSlots} disclosure={iconMenu ? "icon" : "text"} />
           </div>
           <div className="workspace-content" aria-live="polite">
             <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>

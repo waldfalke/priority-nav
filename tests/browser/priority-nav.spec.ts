@@ -328,3 +328,73 @@ test("switches between text and the animated accessible icon in both demos", asy
     await page.emulateMedia({ reducedMotion: "no-preference" })
   }
 })
+
+test("keeps More inside either viewport edge when its menu is wider than the row", async ({ page }) => {
+  await page.setViewportSize({ width: 324, height: 518 })
+  await page.goto("/?embed")
+  for (const [mode, size] of [["text", 156], ["icon", 119]] as const) {
+    if (mode === "icon") await page.getByRole("button", { name: "Icon trigger" }).click()
+    await width(page, size)
+    const more = page.getByRole("button", { name: "More", exact: true })
+    const menu = page.locator(".pn-panel")
+    await more.click()
+    const assertInside = async () => {
+      const box = (await menu.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(-0.1)
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width + 0.1)
+    }
+    await assertInside()
+    await more.press("Escape")
+    const rightEdge = await page.addStyleTag({ content: ".workspace-header { position: fixed; top: 160px; right: 0; z-index: 5 }" })
+    await page.setViewportSize({ width: 323, height: 518 })
+    await more.click()
+    await expect(menu).toBeVisible()
+    await expect.poll(async () => {
+      const box = (await menu.boundingBox())!
+      return box ? box.x + box.width : Infinity
+    }).toBeLessThanOrEqual(323.1)
+    await assertInside()
+    await menu.getByRole("link", { name: "Settings", exact: true }).click()
+    await expect(page.locator(".workspace-title")).toHaveText("Settings")
+    await rightEdge.evaluate(element => { element.parentNode?.removeChild(element) })
+    await page.setViewportSize({ width: 324, height: 518 })
+  }
+})
+
+test("scrolls only the menu to reveal a link that receives focus during resize", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 650 })
+  await page.goto("/?embed")
+  await page.addStyleTag({ content: ".demo-embed .pn-panel { max-block-size: 90px }" })
+  const settings = page.getByRole("link", { name: "Settings", exact: true })
+  await settings.focus()
+  const pageScroll = await page.evaluate(() => window.scrollY)
+  await settings.press("ArrowLeft")
+  const menu = page.locator(".pn-panel")
+  await expect(settings).toBeFocused()
+  await expect(menu).toBeVisible()
+  expect(await menu.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  const menuBox = (await menu.boundingBox())!
+  const linkBox = (await settings.boundingBox())!
+  expect(linkBox.y).toBeGreaterThanOrEqual(menuBox.y)
+  expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(menuBox.y + menuBox.height)
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageScroll)
+  await settings.press("ArrowRight")
+  await expect(settings).toBeFocused()
+  await expect(menu).toHaveCount(0)
+})
+
+test("keeps the Catme counter compact and quiet beside the Inbox icon", async ({ page }) => {
+  await page.goto("/?embed")
+  await width(page, 530)
+  const inbox = page.locator('.pn-row [data-pn-item="inbox"][data-pn-mode="compact"]')
+  const badge = inbox.locator('[data-demo-badge="count"]')
+  await expect(badge).toHaveText("3")
+  await expect(badge).toHaveCSS("background-color", "rgb(228, 230, 255)")
+  await expect(badge).toHaveCSS("color", "rgb(23, 25, 61)")
+  const box = (await badge.boundingBox())!
+  const icon = (await inbox.locator(".pn-icon").boundingBox())!
+  expect(box.height).toBeLessThanOrEqual(14)
+  const overlapWidth = Math.max(0, Math.min(box.x + box.width, icon.x + icon.width) - Math.max(box.x, icon.x))
+  const overlapHeight = Math.max(0, Math.min(box.y + box.height, icon.y + icon.height) - Math.max(box.y, icon.y))
+  expect(overlapWidth * overlapHeight).toBeLessThanOrEqual(icon.width * icon.height * 0.1)
+})

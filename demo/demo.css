@@ -97,3 +97,29 @@ input[type=range] {
 .demo-embed .instrument-controls { gap: .25rem .7rem; padding-block: .45rem; }
 .demo-embed .ruler-track { block-size: .625rem; }
 .demo-options { display: flex; gap: .35rem; }
+
+/* The demo connects the Catme accent tokens to its own palette. */
+[data-demo-badge] {
+  --primary: var(--accent);
+  --primary-foreground: var(--instrument);
+  color: var(--ds-badge-accent-fg);
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.demo [data-demo-badge="count"] {
+  --primary: var(--pn-active);
+  --primary-foreground: var(--ink);
+  color: var(--ink);
+}
+button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
+  inline-size: var(--ds-space-2);
+  block-size: var(--ds-space-2);
+  padding: 0;
+}
+
+.pn-link:is([data-pn-mode="compact"], [data-pn-measure="compact"]) [data-demo-badge="count"] {
+  --ds-chip-line-height: var(--ds-space-3);
+  --ds-chip-font-size-sm: calc(var(--ds-chip-line-height) * .75);
+  --ds-chip-pad-x-sm: var(--ds-space-0_5);
+  --ds-chip-pad-y-sm: 0px;
+}

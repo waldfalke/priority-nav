@@ -20,6 +20,18 @@
         {
           "path": "registry/priority-nav.css",
           "type": "registry:ui"
+        },
+        {
+          "type": "registry:ui",
+          "path": "registry/priority-nav-types.ts"
+        },
+        {
+          "type": "registry:ui",
+          "path": "registry/priority-nav-parts.tsx"
+        },
+        {
+          "type": "registry:ui",
+          "path": "registry/priority-nav-view.tsx"
         }
       ]
     }

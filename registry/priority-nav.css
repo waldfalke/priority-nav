@@ -8,6 +8,10 @@
   --pn-hover: color-mix(in srgb, currentColor 7%, transparent);
   --pn-line: color-mix(in srgb, currentColor 22%, transparent);
   --pn-focus: Highlight;
+  --pn-badge-bg: var(--pn-ink);
+  --pn-badge-fg: var(--pn-surface);
+  --pn-badge-inset: .2em;
+  --pn-badge-dot-size: .55em;
   position: relative;
   min-inline-size: 0;
   color: var(--pn-ink);
@@ -73,18 +77,21 @@
 .pn-trigger > span { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
 .pn-icon { display: grid; flex: none; place-items: center; inline-size: 1.12em; block-size: 1.12em; }
 .pn-icon > svg { inline-size: 100%; block-size: 100%; }
-.pn-badge {
+.pn-badge { display: inline-flex; }
+.pn-default-badge {
   display: inline-grid;
   place-items: center;
   min-inline-size: 1.25em;
   min-block-size: 1.25em;
   padding-inline: .22em;
   border-radius: 100px;
-  background: var(--pn-active);
+  background: var(--pn-badge-bg);
+  color: var(--pn-badge-fg);
   font-size: .76em;
   font-variant-numeric: tabular-nums;
 }
 .pn-panel {
+  box-sizing: border-box;
   display: grid;
   gap: .16rem;
   position: absolute;
@@ -103,6 +110,7 @@
 }
 .pn-panel[hidden] { display: none; }
 .pn-row > .pn-disclosure:only-child .pn-panel { inset-inline: 0 auto; }
+
 .pn-panel .pn-link { display: flex; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start; }
 .pn-exit-layer { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .pn-ruler {
@@ -134,16 +142,17 @@
   .pn-menu-icon path { transition: transform 150ms ease, opacity 100ms ease; }
 }
 
-.pn-trigger[data-pn-hidden-badge] { position: relative; }
-.pn-trigger[data-pn-hidden-badge]::after {
-  content: "";
+.pn-disclosure-icon { display: inline-flex; flex: none; }
+.pn-trigger:has(> .pn-overflow-badge) { position: relative; }
+.pn-overflow-badge {
   position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 4px;
-  inline-size: 7px;
-  block-size: 7px;
-  border-radius: 50%;
-  background: var(--pn-focus);
-  box-shadow: 0 0 0 1px var(--pn-surface);
+  inset-block-start: var(--pn-badge-inset);
+  inset-inline-end: var(--pn-badge-inset);
+  display: inline-flex;
   pointer-events: none;
+}
+.pn-overflow-badge .pn-default-badge {
+  min-inline-size: var(--pn-badge-dot-size);
+  min-block-size: var(--pn-badge-dot-size);
+  padding: 0;
 }

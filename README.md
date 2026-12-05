@@ -54,6 +54,26 @@ separation of measurement and repeated layout that makes
 [Pretext](https://github.com/chenglou/pretext) useful for text; the browser is
 measuring complete controls here.
 
+## Composition
+
+`PriorityNav` is the pattern and owns measuring, overflow, focus and motion.
+`PriorityNavView` lays out the row, disclosure, motion layer and measurement
+region. The internal subcomponents provide the link, disclosure and their
+accessible markup.
+
+Use `slots` to replace content. The named slots are `itemIcon`, `itemLabel`,
+`itemBadge`, `overflowIcon`, `overflowLabel` and `overflowBadge`. The two badge
+slots are presentations of the same signal: the item slot receives the
+badge value and item, and the overflow slot is called when a hidden item
+has an active badge. Supply non-interactive content. Labels and icons also
+render in the invisible measurement region, so their geometry should be
+stable across open and closed states.
+
+The demo fills both badge slots with the Catme design-system Badge. The
+demo-only source and its generated utility and token subset live in
+`demo/design-system`. The standalone registry provides a shared badge
+renderer when no badge slots are supplied.
+
 ## Development
 
 ```sh

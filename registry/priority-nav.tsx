@@ -1,67 +1,14 @@
 "use client"
 
-import { useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { useId, useLayoutEffect, useRef, useState } from "react"
 import { fitNavigation, type ItemWidth, type Presentation } from "./fit-navigation"
+import { DisclosureContent, ItemContent, Overflow, OverflowBadge, PriorityNavLink, touchPressHandlers } from "./priority-nav-parts"
+import type { PriorityNavProps } from "./priority-nav-types"
+import { PriorityNavView } from "./priority-nav-view"
 import "./priority-nav.css"
 
-export type PriorityNavItem = {
-  id: string
-  href: string
-  label: string
-  icon?: ReactNode
-  compact?: "icon"
-  badge?: string | number
-  current?: boolean
-}
-
-export type PriorityNavProps = {
-  items: readonly PriorityNavItem[]
-  label: string
-  disclosure?: "text" | "icon"
-  moreLabel?: string
-  menuLabel?: string
-  className?: string
-  dir?: "ltr" | "rtl"
-}
-
-function ItemContent({ item, mode }: { item: PriorityNavItem; mode: "full" | "compact" }) {
-  return <>
-    {item.icon != null && <span className="pn-icon" aria-hidden="true">{item.icon}</span>}
-    {mode === "full" && <span className="pn-label">{item.label}</span>}
-    {item.badge != null && <span className="pn-badge" aria-hidden="true">{item.badge}</span>}
-  </>
-}
-
-function clearTouchPress(event: ReactPointerEvent<HTMLButtonElement>) {
-  event.currentTarget.removeAttribute("data-pn-pressed")
-}
-
-export const touchPressHandlers = {
-  onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (event.isPrimary && event.pointerType !== "mouse") {
-      event.currentTarget.setAttribute("data-pn-pressed", "")
-    }
-  },
-  onPointerUp: clearTouchPress,
-  onPointerCancel: clearTouchPress,
-  onPointerLeave: clearTouchPress,
-  onLostPointerCapture: clearTouchPress,
-}
-
-function DisclosureContent({ label, iconOnly }: { label: string; iconOnly: boolean }) {
-  if (iconOnly) {
-    return <svg className="pn-menu-icon" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"
-      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-      <path d="M3 4h10" /><path d="M3 8h10" /><path d="M3 12h10" />
-    </svg>
-  }
-  return <>
-    <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
-      {[3, 8, 13].map(x => <circle key={x} cx={x} cy="8" r="1.25" />)}
-    </svg>
-    <span>{label}</span>
-  </>
-}
+export type { PriorityNavItem, PriorityNavProps, PriorityNavSlots } from "./priority-nav-types"
+export { touchPressHandlers } from "./priority-nav-parts"
 
 const rowLinkSelector = ":scope > li > a[data-pn-item]"
 const layoutMotion = { id: "priority-nav-layout", duration: 110, easing: "cubic-bezier(.2, .65, .35, 1)" }
@@ -88,13 +35,14 @@ function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) 
   void animation.finished.then(() => copy.remove(), () => copy.remove())
 }
 
-export function PriorityNav({ items, label, disclosure = "text", moreLabel = "More", menuLabel = "Menu", className, dir }: PriorityNavProps) {
+export function PriorityNav({ items, label, disclosure = "text", moreLabel = "More", menuLabel = "Menu", className, dir, slots }: PriorityNavProps) {
   const panelId = useId()
   const root = useRef<HTMLElement>(null)
   const row = useRef<HTMLUListElement>(null)
   const exitLayer = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLUListElement>(null)
   const focusAfterResize = useRef<string | null>(null)
   const latest = useRef<Presentation[]>([])
   const refreshLayout = useRef<(() => void) | null>(null)
@@ -199,7 +147,7 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
       reducedMotion?.removeEventListener("change", onMotionPreferenceChange)
       observer.disconnect()
     }
-  }, [items, moreLabel, menuLabel, iconOnly, className, dir])
+  }, [items, moreLabel, menuLabel, iconOnly, className, dir, slots])
 
   useLayoutEffect(() => {
     const positions = previousPositions.current
@@ -230,8 +178,19 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
     if (!id) return
     const links = Array.from(root.current?.querySelectorAll<HTMLAnchorElement>("[data-pn-item]") ?? [])
     const target = links.find(link => link.dataset.pnItem === id)
-    if (target && !target.closest("[hidden]")) target.focus({ preventScroll: true })
-    else trigger.current?.focus({ preventScroll: true })
+    if (target && !target.closest("[hidden]")) {
+      target.focus({ preventScroll: true })
+      const menu = panel.current
+      if (menu?.contains(target)) {
+        const { top, bottom } = target.getBoundingClientRect()
+        const visibleTop = menu.getBoundingClientRect().top + menu.clientTop
+        const visibleBottom = visibleTop + menu.clientHeight
+        if (top < visibleTop) menu.scrollTop += top - visibleTop
+        else if (bottom > visibleBottom) menu.scrollTop += bottom - visibleBottom
+      }
+    } else {
+      trigger.current?.focus({ preventScroll: true })
+    }
     focusAfterResize.current = null
   }, [presentations, open])
 
@@ -250,62 +209,101 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
     return () => nav.ownerDocument.removeEventListener("pointerdown", closeOutside)
   }, [open])
 
+  useLayoutEffect(() => {
+    const menu = panel.current
+    const list = row.current
+    const document = menu?.ownerDocument
+    const view = document?.defaultView
+    if (!open || !menu || !list || !document || !view) return
+
+    let shift = 0
+    const fitPanelToViewport = (event?: Event) => {
+      if (event?.target === menu) return
+      const { left, right } = menu.getBoundingClientRect()
+      const minShift = shift - left
+      const maxShift = shift + document.documentElement.clientWidth - right
+      const next = Math.max(minShift, Math.min(0, maxShift))
+      if (next === shift) return
+      shift = next
+      menu.style.translate = next ? `${next}px` : ""
+    }
+
+    fitPanelToViewport()
+    const observer = new ResizeObserver(() => fitPanelToViewport())
+    observer.observe(list)
+    observer.observe(menu)
+    view.addEventListener("resize", fitPanelToViewport)
+    view.addEventListener("scroll", fitPanelToViewport, { capture: true, passive: true })
+    return () => {
+      observer.disconnect()
+      view.removeEventListener("resize", fitPanelToViewport)
+      view.removeEventListener("scroll", fitPanelToViewport, true)
+      menu.style.translate = ""
+    }
+  }, [open, dir, iconOnly, visibleCount])
+
   if (!items.length) return null
 
-  function link(item: PriorityNavItem, mode: "full" | "compact", inPanel = false) {
-    return <a className="pn-control pn-link" href={item.href} data-pn-item={item.id} data-pn-mode={mode}
-      aria-label={mode === "compact" ? item.label : undefined}
-      aria-description={item.badge == null ? undefined : String(item.badge)}
-      aria-current={item.current ? "page" : undefined}
-      onClick={inPanel ? () => { trigger.current?.focus({ preventScroll: true }); setOpen(false) } : undefined}>
-      {inPanel ? (
-        <span className="pn-panel-content"><ItemContent item={item} mode={mode} /></span>
-      ) : <ItemContent item={item} mode={mode} />}
-    </a>
-  }
+  const overflowLabel = visibleCount ? moreLabel : menuLabel
+  const rowItems = items.map((item, index) => {
+    const mode = presentations[index] ?? "hidden"
+    return mode !== "hidden" && <li key={item.id}><PriorityNavLink item={item} mode={mode} slots={slots} /></li>
+  })
+  const overflow = hidden.length > 0 && <Overflow
+    trigger={
+      <button ref={trigger} type="button" className="pn-control pn-trigger" data-slot="overflow-trigger"
+        data-pn-icon-only={iconOnly || undefined}
+        data-pn-hidden-badge={hiddenBadges.length > 0 || undefined}
+        aria-description={hiddenBadges.join(", ") || undefined}
+        aria-expanded={open} aria-controls={panelId} aria-label={overflowLabel} {...touchPressHandlers}
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          setOpen(previous => !previous)
+        }}>
+        <DisclosureContent iconOnly={iconOnly} label={overflowLabel} slots={slots} />
+        {hiddenBadges.length > 0 && <OverflowBadge render={slots?.overflowBadge} />}
+      </button>
+    }
+    panel={
+      <ul ref={panel} className="pn-panel" id={panelId} hidden={!open} data-slot="overflow-panel">
+        {hidden.map(item => <li key={item.id}>
+          <PriorityNavLink item={item} mode="full" inPanel slots={slots} onClick={() => {
+            trigger.current?.focus({ preventScroll: true })
+            setOpen(false)
+          }} />
+        </li>)}
+      </ul>
+    }
+  />
 
-  return <nav ref={root} aria-label={label} dir={dir} className={["pn-root", className].filter(Boolean).join(" ")}
-    onKeyDown={event => {
-      if (event.key === "Escape" && open) {
-        event.preventDefault()
-        trigger.current?.focus({ preventScroll: true })
-        setOpen(false)
-      }
+  const measurements = <>
+    {items.map((item, index) => <div key={item.id} className="pn-probes">
+      <span className="pn-control pn-link" data-pn-index={index} data-pn-measure="full"
+        aria-current={item.current ? "page" : undefined}><ItemContent item={item} mode="full" slots={slots} /></span>
+      {item.compact === "icon" && item.icon != null &&
+        <span className="pn-control pn-link" data-pn-index={index} data-pn-measure="compact"
+          aria-current={item.current ? "page" : undefined}><ItemContent item={item} mode="compact" slots={slots} /></span>}
+    </div>)}
+    <span className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined} data-pn-more="">
+      <DisclosureContent iconOnly={iconOnly} label={moreLabel} slots={slots} />
+    </span>
+  </>
+
+  return <PriorityNavView
+    root={{
+      ref: root, "aria-label": label, dir, className: ["pn-root", className].filter(Boolean).join(" "),
+      onKeyDown: event => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault()
+          trigger.current?.focus({ preventScroll: true })
+          setOpen(false)
+        }
+      },
+      onBlur: event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      },
     }}
-    onBlur={event => {
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-    }}>
-    <ul className="pn-row" ref={row}>
-      {items.map((item, index) => {
-        const mode = presentations[index] ?? "hidden"
-        return mode !== "hidden" && <li key={item.id}>{link(item, mode)}</li>
-      })}
-      {!!hidden.length && <li className="pn-disclosure">
-        <button ref={trigger} type="button" className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined}
-          data-pn-hidden-badge={hiddenBadges.length > 0 || undefined}
-          aria-description={hiddenBadges.join(", ") || undefined}
-          aria-expanded={open} aria-controls={panelId} aria-label={iconOnly ? (visibleCount ? moreLabel : menuLabel) : undefined} {...touchPressHandlers}
-          onClick={event => {
-            event.currentTarget.focus({ preventScroll: true })
-            setOpen(previous => !previous)
-          }}>
-          <DisclosureContent iconOnly={iconOnly} label={visibleCount ? moreLabel : menuLabel} />
-        </button>
-        <ul className="pn-panel" id={panelId} hidden={!open}>
-          {hidden.map(item => <li key={item.id}>{link(item, "full", true)}</li>)}
-        </ul>
-      </li>}
-    </ul>
-    <div ref={exitLayer} className="pn-exit-layer" aria-hidden="true" inert />
-    <div ref={ruler} className="pn-ruler" aria-hidden="true" inert>
-      {items.map((item, index) => <div key={item.id} className="pn-probes">
-        <span className="pn-control pn-link" data-pn-index={index} data-pn-measure="full"
-          aria-current={item.current ? "page" : undefined}><ItemContent item={item} mode="full" /></span>
-        {item.compact === "icon" && item.icon != null &&
-          <span className="pn-control pn-link" data-pn-index={index} data-pn-measure="compact"
-            aria-current={item.current ? "page" : undefined}><ItemContent item={item} mode="compact" /></span>}
-      </div>)}
-      <span className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined} data-pn-more=""><DisclosureContent iconOnly={iconOnly} label={moreLabel} /></span>
-    </div>
-  </nav>
+    rowRef={row} rowItems={rowItems} overflow={overflow} motionRef={exitLayer}
+    measurementRef={ruler} measurements={measurements}
+  />
 }
