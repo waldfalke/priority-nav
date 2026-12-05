@@ -1,12 +1,13 @@
 "use client"
 
 import { useId, useLayoutEffect, useRef, useState } from "react"
-import { fitNavigation, type ItemWidth, type Presentation } from "./fit-navigation"
+import { fitNavigation, occupiedWidth, type ItemWidth, type Presentation } from "./fit-navigation"
 import { DisclosureContent, ItemContent, Overflow, OverflowBadge, PriorityNavLink, touchPressHandlers } from "./priority-nav-parts"
 import type { PriorityNavProps } from "./priority-nav-types"
 import { PriorityNavView } from "./priority-nav-view"
 import "./priority-nav.css"
 
+export type { FitPolicy } from "./fit-navigation"
 export type { PriorityNavItem, PriorityNavProps, PriorityNavSlots } from "./priority-nav-types"
 export { touchPressHandlers } from "./priority-nav-parts"
 
@@ -35,7 +36,10 @@ function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) 
   void animation.finished.then(() => copy.remove(), () => copy.remove())
 }
 
-export function PriorityNav({ items, label, disclosure = "text", moreLabel = "More", menuLabel = "Menu", className, dir, slots }: PriorityNavProps) {
+export function PriorityNav({
+  items, label, disclosure = "text", moreLabel = "More", menuLabel = "Menu", className, dir, slots,
+  fitPolicy = "maximize-items", showCurrentInOverflow = false, keepOpenLayout = false, showOverflowBadge = true,
+}: PriorityNavProps) {
   const panelId = useId()
   const root = useRef<HTMLElement>(null)
   const row = useRef<HTMLUListElement>(null)
@@ -45,15 +49,22 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
   const panel = useRef<HTMLUListElement>(null)
   const focusAfterResize = useRef<string | null>(null)
   const latest = useRef<Presentation[]>([])
+  const latestIds = useRef<string[]>([])
+  const pressedLink = useRef<{ node: HTMLAnchorElement; href: string } | null>(null)
   const refreshLayout = useRef<(() => void) | null>(null)
   const previousPositions = useRef<Map<string, number> | null>(null)
   const rowAnimations = useRef(new WeakMap<HTMLAnchorElement, Animation>())
   const [presentations, setPresentations] = useState<Presentation[]>([])
   const [open, setOpen] = useState(false)
+  const retainOpen = keepOpenLayout && open
   const hidden = items.filter((_, i) => (presentations[i] ?? "hidden") === "hidden")
   const iconOnly = disclosure === "icon"
   const visibleCount = items.length - hidden.length
-  const hiddenBadges = hidden
+  const hasHiddenItems = hidden.length > 0
+  const currentIndex = showCurrentInOverflow ? items.findIndex(item => item.current) : -1
+  const currentLabel = items[currentIndex]?.label
+  const hiddenCurrent = currentIndex >= 0 && (presentations[currentIndex] ?? "hidden") === "hidden"
+  const hiddenBadges = (showOverflowBadge ? hidden : [])
     .filter(({ badge }) => typeof badge === "number" ? badge > 0 : Boolean(badge?.trim() && badge.trim() !== "0"))
     .map(({ label, badge }) => `${label}: ${badge}`)
 
@@ -65,8 +76,12 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
 
     const probes = Array.from(measure.querySelectorAll<HTMLElement>("[data-pn-measure]"))
     const more = measure.querySelector<HTMLElement>("[data-pn-more]")!
-    const widths: ItemWidth[] = items.map(() => ({ full: 0 }))
+    const currentProbe = measure.querySelector<HTMLElement>("[data-pn-current-probe]")
+    const widths: ItemWidth[] = items.map(({ group }) => ({ full: 0, group }))
     let disclosureWidth = 0
+    let currentDisclosureWidth = 0
+    const itemIds = items.map(({ id }) => id)
+    let sameItems = latestIds.current.length === itemIds.length && itemIds.every((id, index) => id === latestIds.current[index])
     const reducedMotion = nav.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)")
 
     function cancelRowMotion() {
@@ -87,12 +102,22 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
         widths[Number(pnIndex)][pnMeasure as "full" | "compact"] = probe.getBoundingClientRect().width
       }
       disclosureWidth = more.getBoundingClientRect().width
+      currentDisclosureWidth = Math.max(disclosureWidth, currentProbe?.getBoundingClientRect().width ?? 0)
     }
 
     function updateLayout() {
       const current = latest.current
       const gap = Number.parseFloat(getComputedStyle(list!).columnGap) || 0
-      const next = fitNavigation(widths, list!.getBoundingClientRect().width, gap, disclosureWidth)
+      const available = list!.getBoundingClientRect().width
+      const currentReserve = current[currentIndex] === "hidden" ? currentDisclosureWidth : disclosureWidth
+      if (retainOpen && sameItems && occupiedWidth(widths, current, gap, currentReserve) <= available) return
+
+      let next = fitNavigation(widths, available, gap, disclosureWidth, fitPolicy)
+      if (next[currentIndex] === "hidden") {
+        next = fitNavigation(widths, available, gap, currentDisclosureWidth, fitPolicy)
+      }
+      latestIds.current = itemIds
+      sameItems = true
       if (next.length === current.length && next.every((mode, index) => mode === current[index])) return
 
       const layer = exitLayer.current
@@ -140,6 +165,7 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
     })
     observer.observe(list)
     observer.observe(more, { box: "border-box" })
+    if (currentProbe) observer.observe(currentProbe, { box: "border-box" })
     for (const probe of probes) observer.observe(probe, { box: "border-box" })
     reducedMotion?.addEventListener("change", onMotionPreferenceChange)
     return () => {
@@ -147,7 +173,89 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
       reducedMotion?.removeEventListener("change", onMotionPreferenceChange)
       observer.disconnect()
     }
-  }, [items, moreLabel, menuLabel, iconOnly, className, dir, slots])
+  }, [items, moreLabel, menuLabel, iconOnly, className, dir, slots, currentIndex, fitPolicy, retainOpen])
+
+  useLayoutEffect(() => {
+    const menu = panel.current
+    if (!open || !hasHiddenItems || !menu || typeof menu.showPopover !== "function") return
+
+    menu.setAttribute("data-pn-top-layer", "")
+    menu.showPopover()
+    return () => {
+      menu.hidePopover()
+      menu.removeAttribute("data-pn-top-layer")
+    }
+  }, [open, hasHiddenItems])
+
+  useLayoutEffect(() => {
+    const menu = panel.current
+    const list = row.current
+    const document = menu?.ownerDocument
+    const view = document?.defaultView
+    if (!open || !menu || !list || !document || !view) return
+
+    const topLayer = menu.matches("[data-pn-top-layer]")
+    let shift = 0
+    let room = -1
+    const fitPanelToViewport = (event?: Event) => {
+      const button = trigger.current
+      if (event?.target === menu || !button) return
+      const anchor = button.getBoundingClientRect()
+      const below = Math.max(0, document.documentElement.clientHeight - anchor.bottom)
+      const above = Math.max(0, anchor.top)
+      const gap = 0.4 * Number.parseFloat(view.getComputedStyle(document.documentElement).fontSize)
+      const showAbove = menu.scrollHeight + menu.offsetHeight - menu.clientHeight + gap > below && above > below
+      const availableRoom = showAbove ? above : below
+      if (availableRoom !== room) {
+        room = availableRoom
+        menu.style.setProperty("--pn-panel-room", `${room}px`)
+      }
+      menu.toggleAttribute("data-pn-above", showAbove)
+      const { left, right, width, height } = menu.getBoundingClientRect()
+      if (topLayer) {
+        const rtl = view.getComputedStyle(list).direction === "rtl"
+        const alignLeft = (visibleCount === 0) !== rtl
+        const anchoredLeft = alignLeft ? anchor.left : anchor.right - width
+        const x = Math.max(0, Math.min(anchoredLeft, document.documentElement.clientWidth - width))
+        const y = showAbove ? anchor.top - gap - height : anchor.bottom + gap
+        menu.style.left = `${x}px`
+        menu.style.top = `${Math.max(0, y)}px`
+        return
+      }
+      const minShift = shift - left
+      const maxShift = shift + document.documentElement.clientWidth - right
+      const next = Math.max(minShift, Math.min(0, maxShift))
+      if (next === shift) return
+      shift = next
+      menu.style.translate = next ? `${next}px` : ""
+    }
+
+    fitPanelToViewport()
+    let positionFrame: number | undefined
+    const observer = new ResizeObserver(() => {
+      if (positionFrame !== undefined) return
+      positionFrame = view.requestAnimationFrame(() => {
+        positionFrame = undefined
+        fitPanelToViewport()
+      })
+    })
+    observer.observe(list)
+    observer.observe(menu)
+    if (trigger.current) observer.observe(trigger.current)
+    view.addEventListener("resize", fitPanelToViewport)
+    view.addEventListener("scroll", fitPanelToViewport, { capture: true, passive: true })
+    return () => {
+      observer.disconnect()
+      if (positionFrame !== undefined) view.cancelAnimationFrame(positionFrame)
+      view.removeEventListener("resize", fitPanelToViewport)
+      view.removeEventListener("scroll", fitPanelToViewport, true)
+      menu.style.translate = ""
+      menu.style.left = ""
+      menu.style.top = ""
+      menu.style.removeProperty("--pn-panel-room")
+      menu.removeAttribute("data-pn-above")
+    }
+  }, [open, dir, iconOnly, visibleCount])
 
   useLayoutEffect(() => {
     const positions = previousPositions.current
@@ -209,42 +317,12 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
     return () => nav.ownerDocument.removeEventListener("pointerdown", closeOutside)
   }, [open])
 
-  useLayoutEffect(() => {
-    const menu = panel.current
-    const list = row.current
-    const document = menu?.ownerDocument
-    const view = document?.defaultView
-    if (!open || !menu || !list || !document || !view) return
-
-    let shift = 0
-    const fitPanelToViewport = (event?: Event) => {
-      if (event?.target === menu) return
-      const { left, right } = menu.getBoundingClientRect()
-      const minShift = shift - left
-      const maxShift = shift + document.documentElement.clientWidth - right
-      const next = Math.max(minShift, Math.min(0, maxShift))
-      if (next === shift) return
-      shift = next
-      menu.style.translate = next ? `${next}px` : ""
-    }
-
-    fitPanelToViewport()
-    const observer = new ResizeObserver(() => fitPanelToViewport())
-    observer.observe(list)
-    observer.observe(menu)
-    view.addEventListener("resize", fitPanelToViewport)
-    view.addEventListener("scroll", fitPanelToViewport, { capture: true, passive: true })
-    return () => {
-      observer.disconnect()
-      view.removeEventListener("resize", fitPanelToViewport)
-      view.removeEventListener("scroll", fitPanelToViewport, true)
-      menu.style.translate = ""
-    }
-  }, [open, dir, iconOnly, visibleCount])
 
   if (!items.length) return null
 
-  const overflowLabel = visibleCount ? moreLabel : menuLabel
+  const menuName = visibleCount ? moreLabel : menuLabel
+  const overflowLabel = hiddenCurrent ? currentLabel! : menuName
+  const overflowIconOnly = iconOnly && !hiddenCurrent
   const rowItems = items.map((item, index) => {
     const mode = presentations[index] ?? "hidden"
     return mode !== "hidden" && <li key={item.id}><PriorityNavLink item={item} mode={mode} slots={slots} /></li>
@@ -252,20 +330,20 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
   const overflow = hidden.length > 0 && <Overflow
     trigger={
       <button ref={trigger} type="button" className="pn-control pn-trigger" data-slot="overflow-trigger"
-        data-pn-icon-only={iconOnly || undefined}
+        data-pn-icon-only={overflowIconOnly || undefined}
         data-pn-hidden-badge={hiddenBadges.length > 0 || undefined}
         aria-description={hiddenBadges.join(", ") || undefined}
-        aria-expanded={open} aria-controls={panelId} aria-label={overflowLabel} {...touchPressHandlers}
+        aria-expanded={open} aria-controls={panelId} aria-label={hiddenCurrent ? `${overflowLabel}, ${menuName}` : overflowLabel} {...touchPressHandlers}
         onClick={event => {
           event.currentTarget.focus({ preventScroll: true })
           setOpen(previous => !previous)
         }}>
-        <DisclosureContent iconOnly={iconOnly} label={overflowLabel} slots={slots} />
+        <DisclosureContent iconOnly={overflowIconOnly} label={overflowLabel} slots={slots} />
         {hiddenBadges.length > 0 && <OverflowBadge render={slots?.overflowBadge} />}
       </button>
     }
     panel={
-      <ul ref={panel} className="pn-panel" id={panelId} hidden={!open} data-slot="overflow-panel">
+      <ul ref={panel} className="pn-panel" id={panelId} popover="manual" hidden={!open} data-slot="overflow-panel">
         {hidden.map(item => <li key={item.id}>
           <PriorityNavLink item={item} mode="full" inPanel slots={slots} onClick={() => {
             trigger.current?.focus({ preventScroll: true })
@@ -287,17 +365,45 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
     <span className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined} data-pn-more="">
       <DisclosureContent iconOnly={iconOnly} label={moreLabel} slots={slots} />
     </span>
+    {currentLabel && <span className="pn-control pn-trigger" data-pn-current-probe="">
+      <DisclosureContent iconOnly={false} label={currentLabel} slots={slots} />
+    </span>}
   </>
 
   return <PriorityNavView
     root={{
       ref: root, "aria-label": label, dir, className: ["pn-root", className].filter(Boolean).join(" "),
       onKeyDown: event => {
-        if (event.key === "Escape" && open) {
+        if (!open) return
+        if (event.key === "Escape") {
           event.preventDefault()
           trigger.current?.focus({ preventScroll: true })
           setOpen(false)
+        } else if (event.key === "Tab") {
+          // A programmatic popover has no invoker in the browser's focus order.
+          const firstLink = panel.current?.querySelector<HTMLAnchorElement>("a[href]")
+          const fromTrigger = event.target === trigger.current && !event.shiftKey
+          const toTrigger = event.target === firstLink && event.shiftKey
+          const target = fromTrigger ? firstLink : toTrigger ? trigger.current : null
+          if (target) {
+            event.preventDefault()
+            target.focus()
+          }
         }
+      },
+      onPointerDownCapture: event => {
+        if (!event.isPrimary || event.button !== 0) return
+        const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-pn-item]")
+        pressedLink.current = link ? { node: link, href: link.href } : null
+      },
+      onClickCapture: event => {
+        const press = pressedLink.current
+        pressedLink.current = null
+        if (!press || event.detail === 0) return
+        const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-pn-item]")
+        if (link === press.node && link.href === press.href && !(link.closest("[hidden]"))) return
+        event.preventDefault()
+        event.stopPropagation()
       },
       onBlur: event => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)

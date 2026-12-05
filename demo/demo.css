@@ -90,7 +90,7 @@ input[type=range] {
 .demo-embed { display: grid; grid-template-columns: minmax(0, 1fr); min-block-size: 100vh; padding: .16rem; }
 .demo-embed .instrument { display: flex; flex-direction: column; }
 .demo-embed .test-bed { flex: 1; }
-.demo-embed .pn-panel { max-block-size: none; }
+.demo-embed .pn-panel { max-block-size: max(0px, calc(var(--pn-panel-room, 100vh) - .4rem)); }
 .demo-embed .test-bed { min-block-size: 17.5rem; }
 
 .demo-embed .label-switch, .demo-embed input[type=range] { min-block-size: 44px; }
@@ -123,3 +123,37 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
   --ds-chip-pad-x-sm: var(--ds-space-0_5);
   --ds-chip-pad-y-sm: 0px;
 }
+.instrument > .ruler-track {
+  border-block-start: 0;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+.instrument-controls { border-block-start: 1px solid var(--rule); }
+.workspace-main { display: grid; min-inline-size: 0; gap: .75rem; }
+.demo-settings {
+  margin-block-start: clamp(1.35rem, 3.5vw, 2.6rem);
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: 1rem;
+}
+.demo-settings h2 { margin: 0 0 .85rem; font-size: 1rem; }
+.demo-settings-grid { display: grid; gap: .8rem 1.3rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.demo-setting { display: grid; align-content: start; justify-items: start; gap: .35rem; font-size: .86rem; font-weight: 650; }
+.choice-button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  border: 1px solid var(--rule);
+  border-radius: .5rem;
+  background: var(--instrument);
+  padding: .15rem;
+}
+.choice-button button { border-color: transparent; }
+.choice-button button + button { margin-inline-start: .1rem; }
+.demo-option { display: flex; align-items: start; gap: .4rem; font-size: .86rem; }
+.demo-option input { margin-block-start: .2em; accent-color: var(--accent); }
+.demo-option small { display: block; margin-block-start: .2rem; color: var(--subtle); font-size: .8rem; }
+.demo-data { margin-block-start: 1rem; }
+.demo-embed { align-content: start; }
+.demo-embed .demo-settings { margin-block-start: .65rem; padding: .5rem .85rem 0; }
+.demo-embed .demo-settings h2 { margin-block-end: .4rem; }
+.demo-embed .demo-settings .demo-setting > span { display: none; }

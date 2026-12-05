@@ -47,12 +47,30 @@ visible navigation order. Escape closes the panel and returns focus to its
 trigger. If a focused link moves between the row and the panel during resize,
 focus follows that link.
 
+On browsers with the Popover API, the overflow panel opens above clipping
+containers such as a sidebar with `overflow: hidden`. Older browsers use an
+absolutely positioned panel that can be clipped by an ancestor.
+
 A hidden, inert row supplies the rendered widths of links and the trigger,
 including icons, labels, badges and control padding. Resizing the container
 reuses those widths. Changes to measured content refresh them. This is the same
 separation of measurement and repeated layout that makes
 [Pretext](https://github.com/chenglou/pretext) useful for text; the browser is
 measuring complete controls here.
+
+## Adaptation options
+
+Resize the navigation in the [live demo](https://waldfalke.github.io/priority-nav/). Use the controls below the demo to compare policies.
+
+| Option | Behavior |
+| --- | --- |
+| `fitPolicy="preserve-labels"` | Keeps full labels at wider sizes. More space can stay empty before the next item fits. The default `maximize-items` exposes the longest fitting prefix. |
+| `showCurrentInOverflow` | Shows the current section name on the disclosure while that section is hidden. |
+| `keepOpenLayout` | Keeps the open list stable while the original row still fits and item identities stay the same. A removed item disappears immediately. |
+| `showOverflowBadge={false}` | Hides the overflow badge. Individual items retain their badges. |
+| `item.group` | Give consecutive items the same group ID to keep them in the row or overflow together. |
+
+Use stable item IDs when a label, badge or destination changes. Pass only destinations the current user may visit. The component presents the permissions supplied by the app. Regular application authorization still applies.
 
 ## Composition
 
@@ -80,8 +98,8 @@ renderer when no badge slots are supplied.
 npm ci
 npm test
 npm run typecheck
-npx playwright install chromium
-npm run test:browser
+npx playwright install chromium firefox webkit
+npm run test:browser -- --browser=all
 npm run dev
 ```
 

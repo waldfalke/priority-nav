@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { FitPolicy } from "./fit-navigation"
 
 export type PriorityNavItem = {
   id: string
@@ -8,6 +9,7 @@ export type PriorityNavItem = {
   compact?: "icon"
   badge?: string | number
   current?: boolean
+  group?: string
 }
 
 export type PriorityNavSlots = {
@@ -28,4 +30,8 @@ export type PriorityNavProps = {
   className?: string
   dir?: "ltr" | "rtl"
   slots?: PriorityNavSlots
+  fitPolicy?: FitPolicy
+  showCurrentInOverflow?: boolean
+  keepOpenLayout?: boolean
+  showOverflowBadge?: boolean
 }

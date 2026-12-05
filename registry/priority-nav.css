@@ -100,7 +100,7 @@
   inset-inline-end: 0;
   min-inline-size: min(12rem, 88vw);
   max-inline-size: min(21rem, 88vw);
-  max-block-size: min(28rem, 60vh);
+  max-block-size: min(28rem, 60vh, max(0px, calc(var(--pn-panel-room, 100vh) - .4rem)));
   overflow: auto;
   padding: .32rem;
   border: 1px solid var(--pn-line);
@@ -108,8 +108,10 @@
   background: var(--pn-surface);
   box-shadow: 0 8px 26px #0002;
 }
+.pn-panel[data-pn-above]:not([data-pn-top-layer]) { inset-block: auto calc(100% + .4rem); }
 .pn-panel[hidden] { display: none; }
-.pn-row > .pn-disclosure:only-child .pn-panel { inset-inline: 0 auto; }
+.pn-row > .pn-disclosure:only-child .pn-panel:not([data-pn-top-layer]) { inset-inline: 0 auto; }
+.pn-panel[data-pn-top-layer] { position: fixed; inset: auto; margin: 0; }
 
 .pn-panel .pn-link { display: flex; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start; }
 .pn-exit-layer { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
