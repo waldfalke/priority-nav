@@ -281,3 +281,22 @@ test("softens row movement around More and respects reduced motion", async ({ pa
   await expect(page.locator('.pn-row [data-pn-item="analytics"]')).toBeVisible()
   expect(await projects.evaluate(el => el.getAnimations().length)).toBe(0)
 })
+
+
+test("updates a React-driven width even without a row resize notification", async ({ page }) => {
+  await page.addInitScript(() => {
+    const observe = ResizeObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (element, options) {
+      if (!element.matches(".pn-row")) observe.call(this, element, options)
+    }
+  })
+  await page.setViewportSize({ width: 324, height: 518 })
+  await page.goto("/?embed")
+  await page.getByRole("button", { name: "Long labels" }).click()
+  await page.getByRole("button", { name: "More" }).click()
+  await page.getByRole("link", { name: "Workspace preferences" }).click()
+  await expect(page.locator(".workspace-title")).toHaveText("Workspace preferences")
+
+  await width(page, 110)
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
+})

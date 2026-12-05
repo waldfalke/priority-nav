@@ -90,6 +90,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
   const trigger = useRef<HTMLButtonElement>(null)
   const focusAfterResize = useRef<string | null>(null)
   const latest = useRef<Presentation[]>([])
+  const refreshLayout = useRef<(() => void) | null>(null)
   const previousPositions = useRef<Map<string, number> | null>(null)
   const rowAnimations = useRef(new WeakMap<HTMLAnchorElement, Animation>())
   const [presentations, setPresentations] = useState<Presentation[]>([])
@@ -173,7 +174,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
     }
 
     readIntrinsicWidths()
-    updateLayout()
+    refreshLayout.current = updateLayout
     const observer = new ResizeObserver(entries => {
       if (entries.some(({ target }) => target !== list)) readIntrinsicWidths()
       updateLayout()
@@ -183,6 +184,7 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
     for (const probe of probes) observer.observe(probe, { box: "border-box" })
     reducedMotion?.addEventListener("change", onMotionPreferenceChange)
     return () => {
+      refreshLayout.current = null
       reducedMotion?.removeEventListener("change", onMotionPreferenceChange)
       observer.disconnect()
     }
@@ -221,6 +223,11 @@ export function PriorityNav({ items, label, moreLabel = "More", menuLabel = "Men
     else trigger.current?.focus({ preventScroll: true })
     focusAfterResize.current = null
   }, [presentations, open])
+
+  // Parent renders can change the width before an observer callback reaches the iframe.
+  useLayoutEffect(() => {
+    refreshLayout.current?.()
+  })
 
   useLayoutEffect(() => {
     const nav = root.current
