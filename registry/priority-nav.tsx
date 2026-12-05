@@ -105,6 +105,9 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
   const hidden = items.filter((_, i) => (presentations[i] ?? "hidden") === "hidden")
   const iconOnly = disclosure === "icon"
   const visibleCount = items.length - hidden.length
+  const hiddenBadges = hidden
+    .filter(({ badge }) => typeof badge === "number" ? badge > 0 : Boolean(badge?.trim() && badge.trim() !== "0"))
+    .map(({ label, badge }) => `${label}: ${badge}`)
 
   useLayoutEffect(() => {
     const nav = root.current
@@ -279,6 +282,8 @@ export function PriorityNav({ items, label, disclosure = "text", moreLabel = "Mo
       })}
       {!!hidden.length && <li className="pn-disclosure">
         <button ref={trigger} type="button" className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined}
+          data-pn-hidden-badge={hiddenBadges.length > 0 || undefined}
+          aria-description={hiddenBadges.join(", ") || undefined}
           aria-expanded={open} aria-controls={panelId} aria-label={iconOnly ? (visibleCount ? moreLabel : menuLabel) : undefined} {...touchPressHandlers}
           onClick={event => {
             event.currentTarget.focus({ preventScroll: true })

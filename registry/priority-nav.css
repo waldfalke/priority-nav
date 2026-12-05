@@ -133,3 +133,17 @@
 @media (prefers-reduced-motion: no-preference) {
   .pn-menu-icon path { transition: transform 150ms ease, opacity 100ms ease; }
 }
+
+.pn-trigger[data-pn-hidden-badge] { position: relative; }
+.pn-trigger[data-pn-hidden-badge]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--pn-focus);
+  box-shadow: 0 0 0 1px var(--pn-surface);
+  pointer-events: none;
+}
