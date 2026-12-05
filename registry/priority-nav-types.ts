@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, RefObject } from "react"
 import type { FitPolicy } from "./fit-navigation"
 
 export type PriorityNavItem = {
@@ -33,5 +33,6 @@ export type PriorityNavProps = {
   fitPolicy?: FitPolicy
   showCurrentInOverflow?: boolean
   keepOpenLayout?: boolean
+  resizeControlRef?: RefObject<HTMLElement | null>
   showOverflowBadge?: boolean
 }

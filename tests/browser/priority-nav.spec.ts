@@ -400,17 +400,27 @@ test("keeps the Catme counter compact and quiet beside the Inbox icon", async ({
   expect(overlapWidth * overlapHeight).toBeLessThanOrEqual(icon.width * icon.height * 0.1)
 })
 
-test("shows the current section and hidden alerts at a narrow width on the same screen", async ({ page }) => {
+test("keeps the disclosure on one line and shows the current section when it fits", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 })
-  await page.goto("/")
-  await width(page, 110)
+  await page.goto("/#settings")
+  await width(page, 210)
   const nav = page.getByRole("navigation", { name: "Workspace" })
-  const trigger = nav.getByRole("button", { name: "Overview, Menu", exact: true })
+  const trigger = nav.locator("[data-slot=overflow-trigger]")
+  await expect(trigger.locator("[data-slot=overflow-label]")).toHaveText("Settings")
+  await width(page, 110)
+  await expect(trigger).toHaveAccessibleName("Menu")
+  const label = trigger.locator("[data-slot=overflow-label]")
+  await expect(label).toHaveText("Menu")
+  expect(await label.evaluate(element => {
+    const text = document.createRange()
+    text.selectNodeContents(element)
+    return text.getClientRects().length
+  })).toBe(1)
   await expect(trigger).toHaveAccessibleDescription("Inbox: 3")
   await page.getByRole("checkbox", { name: /Show a dot for hidden notifications/ }).uncheck()
   await expect(trigger).not.toHaveAttribute("aria-description", /Inbox/)
   await trigger.click()
-  await expect(nav.getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page")
+  await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page")
   await trigger.press("Escape")
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
@@ -421,7 +431,7 @@ test("holds the open menu through growth and removes a revoked link immediately"
   await page.getByRole("checkbox", { name: /Keep the open menu stable/ }).check()
   await width(page, 110)
   const nav = page.getByRole("navigation", { name: "Workspace" })
-  await nav.getByRole("button", { name: "Library, Menu", exact: true }).click()
+  await nav.locator("[data-slot=overflow-trigger]").click()
   const menu = nav.locator(".pn-panel")
   await expect(menu.getByRole("link", { name: "Library", exact: true })).toBeVisible()
   await page.setViewportSize({ width: 1280, height: 850 })
@@ -442,6 +452,51 @@ test("holds the open menu through growth and removes a revoked link immediately"
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/#settings$/)
 })
+
+for (const viewportWidth of [390, 1280]) {
+  test(`can drag the width slider with an open menu at ${viewportWidth}px`, async ({ page }) => {
+    await page.setViewportSize({ width: viewportWidth, height: 900 })
+    await page.goto("/")
+    const hold = page.getByRole("checkbox", { name: /Keep the open menu stable/ })
+    const slider = page.getByRole("slider", { name: "Navigation width" })
+    const nav = page.getByRole("navigation", { name: "Workspace" })
+    const trigger = nav.locator("[data-slot=overflow-trigger]")
+    const menu = nav.locator(".pn-panel")
+    const dragSlider = async () => {
+      const { x, y, width, height } = (await slider.boundingBox())!
+      await page.mouse.move(x + 8, y + height / 2)
+      await page.mouse.down()
+      await page.mouse.move(x + width - 8, y + height / 2, { steps: 8 })
+    }
+
+    await hold.check()
+    await slider.fill("110")
+    await trigger.click()
+    await slider.scrollIntoViewIfNeeded()
+    await expect(menu.getByRole("link")).toHaveCount(6)
+    await dragSlider()
+    try {
+      await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(200)
+      await expect(menu).toBeVisible()
+    } finally {
+      await page.mouse.up()
+    }
+    await expect(menu.getByRole("link")).toHaveCount(6)
+    await slider.focus()
+    await page.keyboard.press("Escape")
+    await expect(menu).toBeHidden()
+    await expect(nav.getByRole("button", { name: /More|Menu/ })).toHaveCount(viewportWidth === 390 ? 1 : 0)
+
+    await hold.uncheck()
+    await slider.fill("110")
+    await trigger.click()
+    await slider.scrollIntoViewIfNeeded()
+    const sliderBox = (await slider.boundingBox())!
+    await page.mouse.click(sliderBox.x + sliderBox.width - 8, sliderBox.y + sliderBox.height / 2)
+    await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(200)
+    await expect(menu).toBeHidden()
+  })
+}
 
 test("opens above its trigger when the list cannot fit at the bottom of the window", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 500 })

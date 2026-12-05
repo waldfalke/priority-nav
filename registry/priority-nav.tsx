@@ -38,7 +38,7 @@ function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) 
 
 export function PriorityNav({
   items, label, disclosure = "text", moreLabel = "More", menuLabel = "Menu", className, dir, slots,
-  fitPolicy = "maximize-items", showCurrentInOverflow = false, keepOpenLayout = false, showOverflowBadge = true,
+  fitPolicy = "maximize-items", showCurrentInOverflow = false, keepOpenLayout = false, resizeControlRef, showOverflowBadge = true,
 }: PriorityNavProps) {
   const panelId = useId()
   const root = useRef<HTMLElement>(null)
@@ -55,6 +55,7 @@ export function PriorityNav({
   const previousPositions = useRef<Map<string, number> | null>(null)
   const rowAnimations = useRef(new WeakMap<HTMLAnchorElement, Animation>())
   const [presentations, setPresentations] = useState<Presentation[]>([])
+  const [currentLabelFits, setCurrentLabelFits] = useState(false)
   const [open, setOpen] = useState(false)
   const retainOpen = keepOpenLayout && open
   const hidden = items.filter((_, i) => (presentations[i] ?? "hidden") === "hidden")
@@ -63,7 +64,8 @@ export function PriorityNav({
   const hasHiddenItems = hidden.length > 0
   const currentIndex = showCurrentInOverflow ? items.findIndex(item => item.current) : -1
   const currentLabel = items[currentIndex]?.label
-  const hiddenCurrent = currentIndex >= 0 && (presentations[currentIndex] ?? "hidden") === "hidden"
+  const showCurrentLabel = currentLabelFits && currentIndex >= 0
+    && (presentations[currentIndex] ?? "hidden") === "hidden"
   const hiddenBadges = (showOverflowBadge ? hidden : [])
     .filter(({ badge }) => typeof badge === "number" ? badge > 0 : Boolean(badge?.trim() && badge.trim() !== "0"))
     .map(({ label, badge }) => `${label}: ${badge}`)
@@ -109,7 +111,9 @@ export function PriorityNav({
       const current = latest.current
       const gap = Number.parseFloat(getComputedStyle(list!).columnGap) || 0
       const available = list!.getBoundingClientRect().width
-      const currentReserve = current[currentIndex] === "hidden" ? currentDisclosureWidth : disclosureWidth
+      const currentFits = currentProbe !== null && currentDisclosureWidth <= available
+      setCurrentLabelFits(currentFits)
+      const currentReserve = currentFits && current[currentIndex] === "hidden" ? currentDisclosureWidth : disclosureWidth
       if (retainOpen && sameItems) {
         const firstHidden = current.indexOf("hidden")
         const lastVisibleGroup = widths[firstHidden - 1]?.group
@@ -118,7 +122,7 @@ export function PriorityNav({
       }
 
       let next = fitNavigation(widths, available, gap, disclosureWidth, fitPolicy)
-      if (next[currentIndex] === "hidden") {
+      if (currentFits && next[currentIndex] === "hidden") {
         next = fitNavigation(widths, available, gap, currentDisclosureWidth, fitPolicy)
       }
       latestIds.current = itemIds
@@ -200,13 +204,17 @@ export function PriorityNav({
     if (!open || !menu || !list || !document || !view) return
 
     const topLayer = menu.matches("[data-pn-top-layer]")
+    const resizeControl = retainOpen ? resizeControlRef?.current : null
     let shift = 0
     let room = -1
     const fitPanelToViewport = (event?: Event) => {
       const button = trigger.current
       if (event?.target === menu || !button) return
       const anchor = button.getBoundingClientRect()
-      const below = Math.max(0, document.documentElement.clientHeight - anchor.bottom)
+      const viewportBottom = document.documentElement.clientHeight
+      const controlTop = resizeControl?.getBoundingClientRect().top ?? viewportBottom
+      const limitBelow = controlTop >= anchor.bottom ? Math.min(controlTop, viewportBottom) : viewportBottom
+      const below = Math.max(0, limitBelow - anchor.bottom)
       const above = Math.max(0, anchor.top)
       const gap = 0.4 * Number.parseFloat(view.getComputedStyle(document.documentElement).fontSize)
       const showAbove = menu.scrollHeight + menu.offsetHeight - menu.clientHeight + gap > below && above > below
@@ -260,7 +268,7 @@ export function PriorityNav({
       menu.style.removeProperty("--pn-panel-room")
       menu.removeAttribute("data-pn-above")
     }
-  }, [open, dir, iconOnly, visibleCount])
+  }, [open, dir, iconOnly, visibleCount, retainOpen, resizeControlRef])
 
   useLayoutEffect(() => {
     const positions = previousPositions.current
@@ -315,19 +323,34 @@ export function PriorityNav({
   useLayoutEffect(() => {
     const nav = root.current
     if (!open || !nav) return
-    const closeOutside = (event: PointerEvent) => {
-      if (!nav.contains(event.target as Node)) setOpen(false)
+    const resizeControl = retainOpen ? resizeControlRef?.current : null
+    const closeOutside = (event: Event) => {
+      const target = event.target as Node
+      if (!nav.contains(target) && !resizeControl?.contains(target)) setOpen(false)
     }
+    const closeFromResizeControl = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      trigger.current?.focus({ preventScroll: true })
+      setOpen(false)
+    }
+
     nav.ownerDocument.addEventListener("pointerdown", closeOutside)
-    return () => nav.ownerDocument.removeEventListener("pointerdown", closeOutside)
-  }, [open])
+    nav.ownerDocument.addEventListener("focusin", closeOutside)
+    resizeControl?.addEventListener("keydown", closeFromResizeControl)
+    return () => {
+      nav.ownerDocument.removeEventListener("pointerdown", closeOutside)
+      nav.ownerDocument.removeEventListener("focusin", closeOutside)
+      resizeControl?.removeEventListener("keydown", closeFromResizeControl)
+    }
+  }, [open, retainOpen, resizeControlRef])
 
 
   if (!items.length) return null
 
   const menuName = visibleCount ? moreLabel : menuLabel
-  const overflowLabel = hiddenCurrent ? currentLabel! : menuName
-  const overflowIconOnly = iconOnly && !hiddenCurrent
+  const overflowLabel = showCurrentLabel ? currentLabel! : menuName
+  const overflowIconOnly = iconOnly && !showCurrentLabel
   const rowItems = items.map((item, index) => {
     const mode = presentations[index] ?? "hidden"
     return mode !== "hidden" && <li key={item.id}><PriorityNavLink item={item} mode={mode} slots={slots} /></li>
@@ -336,9 +359,10 @@ export function PriorityNav({
     trigger={
       <button ref={trigger} type="button" className="pn-control pn-trigger" data-slot="overflow-trigger"
         data-pn-icon-only={overflowIconOnly || undefined}
+        data-pn-current-label={showCurrentLabel || undefined}
         data-pn-hidden-badge={hiddenBadges.length > 0 || undefined}
         aria-description={hiddenBadges.join(", ") || undefined}
-        aria-expanded={open} aria-controls={panelId} aria-label={hiddenCurrent ? `${overflowLabel}, ${menuName}` : overflowLabel} {...touchPressHandlers}
+        aria-expanded={open} aria-controls={panelId} aria-label={showCurrentLabel ? `${overflowLabel}, ${menuName}` : overflowLabel} {...touchPressHandlers}
         onClick={event => {
           event.currentTarget.focus({ preventScroll: true })
           setOpen(previous => !previous)
@@ -371,7 +395,7 @@ export function PriorityNav({
     <span className="pn-control pn-trigger" data-pn-icon-only={iconOnly || undefined} data-pn-more="">
       <DisclosureContent iconOnly={iconOnly} label={moreLabel} slots={slots} />
     </span>
-    {currentLabel && <span className="pn-control pn-trigger" data-pn-current-probe="">
+    {currentLabel && <span className="pn-control pn-trigger" data-pn-current-probe="" data-pn-current-label="">
       <DisclosureContent iconOnly={false} label={currentLabel} slots={slots} />
     </span>}
   </>
@@ -410,9 +434,6 @@ export function PriorityNav({
         if (link === press.node && link.href === press.href && !(link.closest("[hidden]"))) return
         event.preventDefault()
         event.stopPropagation()
-      },
-      onBlur: event => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       },
     }}
     rowRef={row} rowItems={rowItems} overflow={overflow} motionRef={exitLayer}

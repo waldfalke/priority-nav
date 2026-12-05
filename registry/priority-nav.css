@@ -74,7 +74,8 @@
 .pn-disclosure:has(.pn-link[aria-current="page"]) > .pn-trigger { background: var(--pn-active); }
 .pn-trigger { cursor: pointer; border-color: var(--pn-line); max-inline-size: 100%; }
 .pn-row .pn-disclosure > .pn-trigger:is(:active, [data-pn-pressed]) { background: color-mix(in srgb, var(--pn-ink) 12%, var(--pn-active)); }
-.pn-trigger > span { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
+.pn-trigger > [data-slot="overflow-label"] { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-trigger[data-pn-current-label] { padding-inline-end: calc(var(--pn-badge-inset) + var(--pn-badge-dot-size) + .25em); }
 .pn-icon { display: grid; flex: none; place-items: center; inline-size: 1.12em; block-size: 1.12em; }
 .pn-icon > svg { inline-size: 100%; block-size: 100%; }
 .pn-badge { display: inline-flex; }
@@ -127,7 +128,6 @@
 }
 .pn-probes { display: contents; }
 .pn-ruler .pn-control:not([data-pn-measure="compact"]) { max-inline-size: none; inline-size: max-content; }
-.pn-ruler .pn-trigger > span { white-space: nowrap; }
 
 /* Align the glyph to the first line when a menu label wraps. */
 .pn-panel-content { display: flex; align-items: baseline; gap: .42em; min-inline-size: 0; }

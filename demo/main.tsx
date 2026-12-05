@@ -46,6 +46,7 @@ function App() {
   const [groupLinks, setGroupLinks] = useState(false)
   const [libraryAccess, setLibraryAccess] = useState(true)
   const navigationSlot = useRef<HTMLDivElement>(null)
+  const widthSlider = useRef<HTMLInputElement>(null)
   const minimum = Math.min(minWidth, availableWidth)
   const width = Math.min(requestedWidth, availableWidth)
 
@@ -110,7 +111,8 @@ function App() {
               setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
             }}>
               <PriorityNav label="Workspace" items={items} slots={badgeSlots} disclosure={disclosure}
-                fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu} showOverflowBadge={showBadge} />
+                fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu}
+                resizeControlRef={widthSlider} showOverflowBadge={showBadge} />
             </div>
             <div className="workspace-content" aria-live="polite">
               <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>
@@ -124,7 +126,7 @@ function App() {
       </div>
       <div className="instrument-controls">
         <label htmlFor="demo-width">Navigation width <output htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
-        {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
+        {width > 0 && <input ref={widthSlider} id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
           onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
       </div>
     </section>
@@ -153,7 +155,7 @@ function App() {
         <label className="demo-option"><input type="checkbox" checked={currentInMenu} onChange={event => setCurrentInMenu(event.currentTarget.checked)} />
           <span>Show the current section on the menu button<small>When its link moves off the row, the name takes the place of the menu icon.</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={holdMenu} onChange={event => setHoldMenu(event.currentTarget.checked)} />
-          <span>Keep the open menu stable<small>Open the menu, then widen the panel.</small></span></label>
+          <span>Keep the open menu stable<small>Open the menu, then drag the width slider.</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={showBadge} onChange={event => setShowBadge(event.currentTarget.checked)} />
           <span>Show a dot for hidden notifications<small>Watch the menu button when Inbox moves out of the row.</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={groupLinks} onChange={event => setGroupLinks(event.currentTarget.checked)} />
