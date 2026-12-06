@@ -1,6 +1,5 @@
 .pn-root {
-  --pn-gap: .35rem;
-  --pn-control-size: 2.75rem;
+  /* Paint only: keep state changes out of the measured box. */
   --pn-radius: .55rem;
   --pn-ink: CanvasText;
   --pn-surface: Canvas;
@@ -10,6 +9,10 @@
   --pn-focus: Highlight;
   --pn-badge-bg: var(--pn-ink);
   --pn-badge-fg: var(--pn-surface);
+
+  /* Fit inputs: shared by the visible controls and their probes. */
+  --pn-gap: .35rem;
+  --pn-control-size: 2.75rem;
   --pn-badge-inset: .2em;
   --pn-badge-dot-size: .55em;
   position: relative;

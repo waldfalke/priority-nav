@@ -34,8 +34,66 @@ import { Inbox } from "lucide-react"
 
 The order of `items` is the priority order. Each item must have a unique stable
 `id`, an `href` and a visible `label`. Set `current` on the current page’s item.
-`moreLabel`, `menuLabel` and `dir` support localization. Override the
-`--pn-*` CSS properties on the root class for theme colors, spacing and radius.
+`moreLabel`, `menuLabel` and `dir` support localization. See [Appearance](#appearance)
+for CSS customization.
+
+## Appearance
+
+Set the existing variables on `.pn-root` (or a class passed to the component),
+in CSS loaded after the component stylesheet. The opening block of
+[`priority-nav.css`](registry/priority-nav.css) lists the defaults.
+
+| What changes | Where to change it |
+| --- | --- |
+| Paint, not fit | `--pn-ink`, `--pn-surface` (overflow panel), `--pn-radius`, `--pn-line` (trigger and panel border color), `--pn-hover`, `--pn-active` (current destination), `--pn-focus`, `--pn-badge-bg` and `--pn-badge-fg` (default badge only). |
+| Fit inputs | `--pn-gap` (row spacing), `--pn-control-size` (compact and icon-trigger width; also minimum control height), `--pn-badge-inset` and `--pn-badge-dot-size` (space reserved for the current-label trigger). Fonts, horizontal padding, border widths, label text, icons and inline badges can also change the measured width. |
+
+Use the shared control classes for any changes to padding, font or icon size.
+Do not size only the visible row, or give hover, focus, current and open
+states different box widths. The probes must see the same styles, content
+and geometry as their visible counterparts. Change border **color**, not
+border width, for a different state outline. Custom slot content owns its
+own styling; the demo badge, for instance, does not use the registry's
+default badge colors.
+
+### Try it on the local demo
+
+Run `npm ci` and `npm run dev`, then open the local URL Vite prints. Paste
+either rule into a new style block in DevTools (or append it to
+`demo/demo.css` for the experiment). Try them separately.
+
+1. **Paint only.** At viewport widths 390 and 1280, compare the visible
+   destinations with and without the rule. The current item, hover, panel,
+   border and focus change appearance, but the same items fit. On the
+   narrow view, open More, Tab into the panel, then Escape back to More.
+
+   ```css
+   .workspace-header .pn-root {
+     --pn-ink: #263a30;
+     --pn-surface: #f7f4e8;
+     --pn-active: #cce2c4;
+     --pn-hover: #e2ecd8;
+     --pn-line: #607963;
+     --pn-focus: #963b26;
+     --pn-radius: 1rem;
+   }
+   ```
+
+2. **Geometry.** On the wide viewport with the default demo controls,
+   move the Navigation width slider down to where More first appears,
+   then back up until all six links just fit. Focus Settings and add the
+   rule at that same width. More opens and focus follows Settings into
+   the panel. Widen the row until the six links fit again; the trigger
+   disappears and focus follows Settings back to the row. The browser test
+   checks both calculated thresholds at adjacent CSS pixels.
+
+   ```css
+   .workspace-header .pn-root { --pn-control-size: 4rem; }
+   ```
+
+Changes to probe widths automatically refit the row. If you edit only
+`--pn-gap` live, also resize the row: gap is read on a layout pass but is not
+itself observed. Use a fresh load to compare two configured gaps.
 
 ## Layout and keyboard behavior
 
