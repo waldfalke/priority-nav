@@ -24,12 +24,14 @@
   padding: 0;
   margin: 0;
 }
+.pn-row, .pn-ruler-track {
+  display: flex;
+  gap: var(--pn-gap);
+}
 .pn-row {
   position: relative;
-  display: flex;
   align-items: center;
   inline-size: 100%;
-  gap: var(--pn-gap);
   white-space: nowrap;
 }
 .pn-row > li { flex: 0 0 auto; min-inline-size: 0; }
@@ -130,6 +132,8 @@
   white-space: nowrap;
 }
 .pn-probes { display: contents; }
+.pn-ruler-track { inline-size: max-content; }
+.pn-ruler-track .pn-control { flex: none; }
 .pn-ruler .pn-control:not([data-pn-measure="compact"]) { max-inline-size: none; inline-size: max-content; }
 
 /* Align the glyph to the first line when a menu label wraps. */

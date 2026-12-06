@@ -67,6 +67,80 @@ for (const viewport of [390, 1280]) {
   })
 }
 
+test("refits both ways at a fixed 470px when measured spacing changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/")
+  await page.evaluate(() => document.fonts.ready)
+  const nav = page.getByRole("navigation", { name: "Workspace" })
+  const row = nav.locator(".pn-row")
+  const rowLinks = row.locator(":scope > li > a")
+  const trigger = row.getByRole("button", { name: "More" })
+  const settings = nav.getByRole("link", { name: "Settings" })
+  const setRowWidth = (px: number) => row.evaluate((node, size) => { node.style.inlineSize = `${size}px` }, px)
+  const snapshot = () => row.evaluate(node => {
+    const box = node.getBoundingClientRect()
+    const links = [...node.querySelectorAll(":scope > li > a")]
+    const button = node.querySelector("button.pn-trigger")?.getBoundingClientRect()
+    const lastLink = links.at(-1)?.getBoundingClientRect()
+    return {
+      width: box.width,
+      gap: parseFloat(getComputedStyle(node).columnGap),
+      visible: links.length,
+      more: Boolean(button),
+      overflow: Math.max(0, node.scrollWidth - node.clientWidth, (lastLink?.right ?? box.right) - box.right),
+      clearance: button && lastLink ? button.left - lastLink.right : null,
+    }
+  })
+
+  await setRowWidth(470)
+  await expect(rowLinks).toHaveCount(6)
+  await expect.poll(async () => (await snapshot()).overflow).toBe(0)
+  await settings.focus()
+  const original = await snapshot()
+  const originalThreshold = Math.ceil(await minimumRowWidth(nav))
+  expect(original).toMatchObject({ width: 470, visible: 6, more: false, overflow: 0 })
+
+  const style = await page.addStyleTag({ content: ".workspace-header .pn-root { --pn-gap: 24px; }" })
+  const raisedThreshold = Math.ceil(await minimumRowWidth(nav))
+  expect(raisedThreshold).toBeGreaterThan(470)
+  try {
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  } catch (error) {
+    await test.info().attach("fixed-width replay before failure", {
+      body: JSON.stringify({ original, afterChange: await snapshot(), originalThreshold, raisedThreshold }),
+      contentType: "application/json",
+    })
+    throw error
+  }
+  await expect(nav.locator(".pn-panel").getByRole("link", { name: "Settings" })).toBeFocused()
+  const raised = await snapshot()
+  expect(raised).toMatchObject({ width: 470, gap: 24, more: true, overflow: 0 })
+  expect(raised.clearance).toBeGreaterThanOrEqual(24 - 0.1)
+
+  await style.evaluate(node => node.parentNode?.removeChild(node))
+  await expect(trigger).toHaveCount(0)
+  await expect(row.getByRole("link", { name: "Settings" })).toBeFocused()
+  const restored = await snapshot()
+  expect(restored).toEqual(original)
+
+  for (const gap of ["default", "24px"]) {
+    if (gap === "24px") await page.addStyleTag({ content: ".workspace-header .pn-root { --pn-gap: 24px; }" })
+    const threshold = gap === "default" ? originalThreshold : raisedThreshold
+    await setRowWidth(threshold - 1)
+    await expect(trigger).toBeVisible()
+    expect((await snapshot()).overflow).toBe(0)
+    await setRowWidth(threshold)
+    await expect(rowLinks).toHaveCount(6)
+    await expect(trigger).toHaveCount(0)
+    expect((await snapshot()).overflow).toBe(0)
+  }
+  await test.info().attach("fixed-width replay and thresholds", {
+    body: JSON.stringify({ original, raised, restored, originalThreshold, raisedThreshold }),
+    contentType: "application/json",
+  })
+})
+
 test("control size moves the overflow threshold and focus without a viewport resize", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.emulateMedia({ reducedMotion: "reduce" })

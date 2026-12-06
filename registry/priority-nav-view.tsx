@@ -17,8 +17,10 @@ export function PriorityNavView({ root, rowRef, rowItems, overflow, motionRef, m
       {overflow}
     </ul>
     <div ref={motionRef} className="pn-exit-layer" data-slot="motion" aria-hidden="true" inert />
-    <div ref={measurementRef} className="pn-ruler" data-slot="measurements" aria-hidden="true" inert>
-      {measurements}
+    <div className="pn-ruler" data-slot="measurements" aria-hidden="true" inert>
+      <div ref={measurementRef} className="pn-ruler-track">
+        {measurements}
+      </div>
     </div>
   </nav>
 }

@@ -91,9 +91,9 @@ either rule into a new style block in DevTools (or append it to
    .workspace-header .pn-root { --pn-control-size: 4rem; }
    ```
 
-Changes to probe widths automatically refit the row. If you edit only
-`--pn-gap` live, also resize the row: gap is read on a layout pass but is not
-itself observed. Use a fresh load to compare two configured gaps.
+The component observes both individual controls and the intrinsic width of
+the measurement track. Changes to measured widths or row spacing refit the
+navigation even if its available width stays fixed.
 
 ## Layout and keyboard behavior
 

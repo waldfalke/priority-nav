@@ -173,6 +173,8 @@ export function PriorityNav({
       updateLayout()
     })
     observer.observe(list)
+    // The intrinsic track also resizes when spacing changes without resizing any control.
+    observer.observe(measure, { box: "border-box" })
     observer.observe(more, { box: "border-box" })
     if (currentProbe) observer.observe(currentProbe, { box: "border-box" })
     for (const probe of probes) observer.observe(probe, { box: "border-box" })
