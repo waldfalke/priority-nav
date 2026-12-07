@@ -153,6 +153,20 @@ renderer when no badge slots are supplied.
 
 ## Development
 
+Open `/?workspace` on the local demo to compare three configurations of the
+same toolbar. At an 800 CSS-pixel viewport, search for **Stock** and open
+**Stock reconciliation**. With the file still open, switch between **Keep
+search** (Projects is reachable in the menu) and **Keep current section**
+(Projects stays in the row, the same search input moves underneath).
+**Navigation alone** leaves the search slot out entirely. On a phone the
+file stacks below the workspace instead of narrowing it further.
+
+The demo's typed assembly names the navigation and optional search slots
+and chooses the width allocation. It does not encode the query, current
+section or open file. Priority Nav still owns its own overflow and focus.
+The slot registry and width preferences are local to this example, not a
+generic assembler or a promise to pin any destination at every width.
+
 ```sh
 npm ci
 npm test
