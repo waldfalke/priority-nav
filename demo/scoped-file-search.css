@@ -1,0 +1,11 @@
+/* Keep room to read a query and operate the native clear affordance beside the full scope label. */
+.scoped-file-search input { min-inline-size: 12ch; }
+.scoped-file-search select {
+  flex: none;
+  min-block-size: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: .3rem;
+  color: var(--ink);
+  background: var(--instrument);
+  font: inherit;
+}
