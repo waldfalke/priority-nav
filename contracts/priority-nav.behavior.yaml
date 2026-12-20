@@ -1,0 +1,86 @@
+# Behavioural contract for Priority Nav: which state and decisions it owns, without a look.
+# Form: meta/BEHAVIORAL_METACONTRACT.yml. What it guarantees visually: priority-nav.contract.yaml.
+metadata:
+  version: 1.0.0
+  meta_contract: { id: behavioral-metacontract, path: meta/BEHAVIORAL_METACONTRACT.yml }
+  subject: PriorityNav
+  behavior_type: layout
+  source_file: registry/priority-nav.tsx
+  scope: component
+  delivery: component
+
+ai_summary:
+  one_liner: "Splits ordered links between the row and a menu as width changes, and keeps focus with them"
+  source_file: registry/priority-nav.tsx
+  owns: [priority_fit, disclosure, focus_follow, panel_placement, row_motion]
+  not_owned:
+    - "destinations, order and the current item → the app"
+    - "the width the nav gets → the parent layout"
+    - "markup → PriorityNavView and the parts"
+    - "item content → the slots"
+  interface_quick:
+    props: "PriorityNavProps: items, label, fitPolicy, disclosure, labels, slots"
+    "state.presentations": "per item: full | compact | hidden"
+    "state.open": "boolean: the panel is shown"
+    "observable.data-pn-mode": "full | compact, on each row link"
+    "observable.aria-expanded": "on the trigger"
+  gotchas:
+    - "Widths come from hidden probes of every item in full and compact form; anything that changes a control's width must reach the probes too."
+    - "The first render shows no row link: every item counts as hidden until the first measurement."
+    - "The open state is internal: no controlled mode and no callback."
+    - "Motion is decoration: the layout is final before any animation, and reduced motion cancels it."
+  scope: component
+  delivery: component
+
+semantic_ownership:
+  owns:
+    - { name: priority_fit, description: "Which items show in the row, full or compact, and which move to the panel, from measured widths, the gap and the policy." }
+    - { name: disclosure, description: "Whether the panel is open, how it opens and closes, and the keyboard path into and out of it." }
+    - { name: focus_follow, description: "Where focus goes when the focused link or the trigger moves or disappears." }
+    - { name: panel_placement, description: "Where the open panel sits: below or above the trigger, inside the viewport, in the top layer when it can." }
+    - { name: row_motion, description: "The animation of items that move, enter or leave the row." }
+  not_owned:
+    - { concern: "destinations, order and the current item", owner: "the app and its router" }
+    - { concern: "the width the nav is given", owner: "the parent layout" }
+    - { concern: "markup", owner: "PriorityNavView and the parts" }
+    - { concern: "item content", owner: "the slots" }
+  rationale: "The component decides only what width alone can decide. Everything with product meaning, such as priority, grouping and the current page, comes in through items."
+
+interface:
+  inputs:
+    props: "PriorityNavProps; see the supplier contract."
+  state:
+    presentations: "Per item: full, compact or hidden. Starts with every item hidden."
+    open: "Whether the panel is shown. Closes by itself when every item fits."
+    currentLabelFits: "Whether the hidden current item's label fits on the trigger."
+  actions:
+    resize: "A change in the row's width, or in any probe's width, recomputes the fit."
+    toggle: "Activating the trigger opens or closes the panel."
+    escape: "Escape while open closes the panel and focuses the trigger."
+    tab: "Tab from the trigger reaches the first panel link; Shift+Tab from it returns."
+    outside: "A pointer press or focus outside the nav closes the panel, except on the resize control."
+    link: "Activating a panel link focuses the trigger and closes the panel."
+
+external_inputs:
+  environment: "The row's width and computed gap; the probes' widths; writing direction; prefers-reduced-motion; the viewport and, with keepOpenLayout, the resize control's position; the --pn-* tokens it reads (motion from computed style, lengths through the probe)."
+
+lifecycle:
+  on_mount: "Measures the hidden probes, fits the row, and starts observing the row and every probe."
+  on_input_change: "New items, labels, policy, slots or direction are measured again and refit. With the same ids in the same order, keepOpenLayout can hold the previous layout while the panel is open, as long as it fits and splits no group."
+  on_unmount: "Disconnects the observers, removes its listeners, and takes the panel out of the top layer."
+  ssr_safe: "Renders on the server with every item hidden; it measures and shows links after hydration."
+
+invariants:
+  - "A run of neighbours with the same non-empty group is never split between the row and the panel."
+  - "The row shows a prefix of the items in their order; the panel holds the rest in the same order."
+  - "maximize-items takes the longest prefix that fits at minimum widths, then gives items back their full form in order, each one that still fits."
+  - "preserve-labels takes the longest prefix that fits in full form; if none fits, the first complete group in compact form if that fits; otherwise every item goes to the panel."
+  - "When the last item fits, no room is reserved for the trigger."
+  - "A focused link that moves between the row and the panel keeps focus by id; moving into the panel opens it and scrolls the link into view."
+  - "If the focused trigger disappears because every item fits, focus goes to the first item that had been hidden."
+  - "Every layout is final without motion; animation only shows the change."
+
+examples:
+  basic: |
+    <PriorityNav label="Workspace" items={workspaceLinks} fitPolicy="maximize-items" />
+  observation: "Focus a row link and narrow the nav until that link moves into the panel: the panel opens with the same link focused. Widen it again: the link returns to the row, still focused."

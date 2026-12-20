@@ -1,0 +1,235 @@
+# Supplier contract for Priority Nav: what the component guarantees and how it is built, for whoever changes it.
+# Form: meta/SUPPLIER_METACONTRACT.yml. How to use it: priority-nav.consumer.yaml. Its behaviour: priority-nav.behavior.yaml.
+metadata:
+  version: 1.0.0
+  meta_contract: { id: supplier-metacontract, path: meta/SUPPLIER_METACONTRACT.yml }
+  component_type: organism
+  source: registry/priority-nav.tsx
+  framework: "React 19"
+  styling: "Plain CSS with --pn-* custom properties"
+  created: "2026-12-07"
+  updated: "2026-12-20"
+
+ai_summary:
+  one_liner: "One row of navigation that keeps as many destinations as fit and moves the rest into a menu"
+  source_file: registry/priority-nav.tsx
+  api_quick:
+    items: "readonly PriorityNavItem[] (required, highest priority first)"
+    label: "string (required, the landmark's name)"
+    fitPolicy: "'maximize-items' | 'preserve-labels' = 'maximize-items'"
+    disclosure: "'text' | 'icon' = 'text'"
+    slots: "PriorityNavSlots: content renderers for icons, labels and badges"
+  tokens: ["--pn-gap", "--pn-control-size", "--pn-ink", "--pn-active", "--pn-focus", "--pn-radius"]
+  gotchas:
+    - "A fit input (gap, padding, font, border width, icon or badge size) must reach the visible controls and their hidden probes alike: set it on .pn-root, never on row links only."
+    - "A compact item needs both compact: 'icon' and a non-null icon."
+    - "Colour tokens and --pn-radius read shadcn's variables from the page. A host that defines --accent, --border and the like for other purposes repaints the nav; setting the --pn-* tokens on .pn-root stops it."
+    - "--pn-focus is the ink, not the host's --ring: a neutral ring as a 2px inset outline falls under 3:1 on the current item."
+    - "The component parses --pn-motion-duration (one time), --pn-motion-easing (one easing function) and --pn-enter-opacity (one number or percentage). A value it cannot read turns that part off: no duration, linear easing, no fade. Lengths it reads through a probe, so any length works, calc() included."
+  patterns: ["priority-plus navigation", "disclosure navigation"]
+  related: [registry/fit-navigation.ts, registry/priority-nav-tokens.ts]
+
+component:
+  name: PriorityNav
+  description: |
+    A nav landmark with one row of links. Links that do not fit move, in order, into a panel behind a More
+    button (Menu when no link is left in the row). The width of every item is measured from hidden probes in
+    full and compact form, so the row never overflows and never reflows twice. Delivered as a shadcn registry
+    item: the component, its fit helper, its token reader and its stylesheet.
+  exports: [PriorityNav, PriorityNavProps, PriorityNavItem, PriorityNavSlots, FitPolicy, touchPressHandlers]
+  files:
+    - registry/priority-nav.tsx
+    - registry/priority-nav-types.ts
+    - registry/priority-nav-parts.tsx
+    - registry/priority-nav-view.tsx
+    - registry/priority-nav-tokens.ts
+    - registry/fit-navigation.ts
+    - registry/priority-nav.css
+
+props:
+  items: { type: "readonly PriorityNavItem[]", required: true, description: "Destinations, highest priority first. Each has a unique id that stays the same across renders." }
+  label: { type: string, required: true, description: "Accessible name of the nav landmark." }
+  disclosure: { type: "'text' | 'icon'", default: text, description: "A trigger with a mark and a label, or an icon-only trigger." }
+  moreLabel: { type: string, default: More, description: "The trigger's name while some items are in the row." }
+  menuLabel: { type: string, default: Menu, description: "The trigger's name when every item is in the panel." }
+  className: { type: string, description: "Added to the root after pn-root." }
+  dir: { type: "'ltr' | 'rtl'", description: "Writing direction; inherited when absent." }
+  slots: { type: PriorityNavSlots, description: "Content renderers; see customization.render_slots." }
+  fitPolicy: { type: FitPolicy, default: maximize-items, description: "maximize-items keeps the most items, compacting icon items before hiding; preserve-labels keeps full labels and hides instead." }
+  showCurrentInOverflow: { type: boolean, default: false, description: "When the current item is hidden and its label fits on the trigger, the trigger shows that label." }
+  keepOpenLayout: { type: boolean, default: false, description: "While the panel is open, keep the previous layout as long as it still fits and splits no group." }
+  resizeControlRef: { type: "RefObject<HTMLElement | null>", description: "With keepOpenLayout: a control, such as a resize handle, that does not close the panel and that the panel does not extend below." }
+  showOverflowBadge: { type: boolean, default: true, description: "Mark the trigger when a hidden item has a badge, and list those badges in its description." }
+  item_shape:
+    id: "string, unique and stable"
+    href: string
+    label: "string, the item's accessible name"
+    icon: "ReactNode, optional"
+    compact: "'icon', optional: the item may show as its icon alone"
+    badge: "string | number, optional"
+    current: "boolean, optional: the current page"
+    group: "string, optional: neighbours with the same group move together"
+
+variants:
+  text: "The default trigger: a mark and a label (moreLabel, menuLabel or the current item's label)."
+  icon: "disclosure='icon': a menu icon alone, as wide as --pn-control-size; with showCurrentInOverflow it shows the current item's label when that fits."
+
+states:
+  empty: "No items: renders nothing, not even the landmark."
+  all_fit: "Every item in the row; no trigger and no panel."
+  overflow: "A prefix in the row, each item full or compact; the rest in order in the panel. The trigger is named More, or Menu when the row is empty."
+  open: "The panel is shown, in the top layer where the Popover API exists; the trigger has aria-expanded=true."
+  current: "aria-current=page on the current item wherever it is; the trigger takes the current ground while the panel holds that item."
+  hover: "--pn-hover ground and --pn-hover-ink text. Paint only."
+  focus_visible: "An outline of --pn-focus-width in --pn-focus, at --pn-focus-offset. Paint only."
+  pressed: "data-pn-pressed on the trigger during a touch press: --pn-pressed ground."
+  above: "data-pn-above on the panel when it opens above the trigger for lack of room below."
+  reduced_motion: "With prefers-reduced-motion: reduce, the row does not animate and the menu icon does not transition; the layout is the same."
+
+parts: [priority-nav, row, item, item-icon, item-label, item-badge, overflow, overflow-trigger, overflow-icon, overflow-label, overflow-badge, overflow-panel, motion, measurements]
+
+data_attributes:
+  data-pn-item: "The item's id, on every link in the row and in the panel."
+  data-pn-mode: "full or compact, on a link."
+  data-pn-icon-only: "On an icon-only trigger."
+  data-pn-current-label: "On a trigger that shows the hidden current item's label."
+  data-pn-hidden-badge: "On a trigger whose panel holds an item with a badge."
+  data-pn-pressed: "On the trigger during a touch press."
+  data-pn-top-layer: "On the panel while it is in the top layer."
+  data-pn-above: "On the panel when it opens above the trigger."
+  data-pn-measure: "On a hidden probe: full or compact."
+
+accessibility:
+  landmark: "A nav element named by label."
+  links: "Plain links, not menu items. A compact link is named by aria-label = item.label; a full or panel link by its visible label. A badge is aria-hidden; its text is the link's aria-description."
+  trigger: "A button with aria-expanded and aria-controls, named moreLabel or menuLabel; when it shows the current item's label, that label then moreLabel or menuLabel, as in 'Reports, More'. The hidden badges are listed in its aria-description."
+  keyboard: "Tab follows the row. With the panel open, Tab from the trigger goes to the first panel link and Shift+Tab goes back; Escape closes the panel and focuses the trigger. Activating a panel link closes the panel."
+  focus_follow: "A focused link that moves between the row and the panel keeps focus by id; moving into the panel opens it."
+  dismiss: "A pointer press or focus outside the nav closes the panel, except on the resize control when keepOpenLayout is set."
+  motion: "prefers-reduced-motion stops the row animation and the menu icon transition."
+  touch_target: "Every control is at least --pn-control-size tall (2.75rem by default); a compact item and the icon trigger are that wide too."
+  focus_contrast: "The default focus ring is the ink: 10:1 or more against the page, a hovered control and the current item, with shadcn's neutral theme in light or dark and with no theme."
+
+tokens_used:
+  theme:
+    "--pn-ink": { default: "var(--foreground, CanvasText)", controls: "text colour of the nav; reads the host --foreground" }
+    "--pn-surface": { default: "var(--popover, Canvas)", controls: "panel ground; reads the host --popover" }
+    "--pn-panel-ink": { default: "var(--popover-foreground, currentColor)", controls: "panel text; reads the host --popover-foreground, otherwise inherits" }
+    "--pn-hover": { default: "var(--accent, color-mix(in srgb, currentColor 7%, transparent))", controls: "ground of a hovered control; reads the host --accent" }
+    "--pn-hover-ink": { default: "var(--accent-foreground, currentColor)", controls: "text of a hovered control; reads the host --accent-foreground, otherwise inherits" }
+    "--pn-active": { default: "var(--pn-host-active, color-mix(in srgb, currentColor 12%, transparent))", controls: "ground of the current item, and of the trigger that holds it" }
+    "--pn-active-ink": { default: "var(--accent-foreground, currentColor)", controls: "text of the current item; reads the host --accent-foreground, otherwise inherits" }
+    "--pn-pressed": { default: "color-mix(in srgb, var(--pn-ink) 12%, var(--pn-active))", controls: "ground of the trigger while a touch presses it" }
+    "--pn-line": { default: "var(--border, color-mix(in srgb, currentColor 22%, transparent))", controls: "trigger and panel border colour; reads the host --border" }
+    "--pn-focus": { default: "var(--pn-ink)", controls: "focus outline colour; the ink, not the host ring, so it stays above 3:1" }
+    "--pn-badge-bg": { default: "var(--primary, var(--pn-ink))", controls: "default badge ground; reads the host --primary" }
+    "--pn-badge-fg": { default: "var(--primary-foreground, var(--pn-surface))", controls: "default badge text; reads the host --primary-foreground" }
+    "--pn-radius": { default: "var(--pn-host-radius, .55rem)", controls: "control and panel radius; reads the host --radius less 2px" }
+  fit:
+    "--pn-gap": { default: ".35rem", controls: "space between row items; the fit measures it" }
+    "--pn-control-size": { default: "2.75rem", controls: "minimum control height, and the width of a compact item or icon trigger" }
+    "--pn-control-gap": { default: ".42em", controls: "space between icon, label and badge inside a control" }
+    "--pn-control-padding-block": { default: ".38em", controls: "control padding, block axis" }
+    "--pn-control-padding-inline": { default: ".72em", controls: "control padding, inline axis" }
+    "--pn-border-width": { default: "1px", controls: "control and panel border width; the same in every state" }
+    "--pn-font-size": { default: ".9em", controls: "control font size, relative to the nav" }
+    "--pn-font-weight": { default: "590", controls: "control font weight" }
+    "--pn-line-height": { default: "1.25", controls: "control line height" }
+    "--pn-icon-size": { default: "1.12em", controls: "item icon size" }
+    "--pn-badge-inset": { default: ".2em", controls: "overflow dot inset; also part of the current-label trigger end padding" }
+    "--pn-badge-dot-size": { default: ".55em", controls: "overflow dot size" }
+    "--pn-badge-dot-gap": { default: ".25em", controls: "room between the current label and the dot on the trigger" }
+    "--pn-badge-size": { default: "1.25em", controls: "default badge minimum width and height" }
+    "--pn-badge-padding": { default: ".22em", controls: "default badge inline padding" }
+    "--pn-badge-font-size": { default: ".76em", controls: "default badge font size" }
+  geometry:
+    "--pn-badge-radius": { default: "100px", controls: "default badge radius" }
+    "--pn-compact-badge-inset": { default: ".12rem", controls: "badge inset on a compact item" }
+    "--pn-compact-badge-max": { default: "55%", controls: "badge maximum width on a compact item" }
+    "--pn-focus-width": { default: "2px", controls: "focus outline width" }
+    "--pn-focus-offset": { default: "calc(-1 * var(--pn-focus-width))", controls: "focus outline offset; inside the control by default" }
+  panel:
+    "--pn-panel-offset": { default: ".4rem", controls: "room between trigger and panel; the component reads it through the probe" }
+    "--pn-panel-gap": { default: ".16rem", controls: "space between panel links" }
+    "--pn-panel-padding": { default: ".32rem", controls: "panel padding" }
+    "--pn-panel-min-inline-size": { default: "min(12rem, 88vw)", controls: "panel minimum width" }
+    "--pn-panel-max-inline-size": { default: "min(21rem, 88vw)", controls: "panel maximum width" }
+    "--pn-panel-max-block-size": { default: "min(28rem, 60vh)", controls: "panel maximum height; the measured room still caps it" }
+    "--pn-panel-shadow": { default: "0 8px 26px #0002", controls: "panel shadow" }
+  motion:
+    "--pn-motion-duration": { default: "110ms", controls: "row reflow and exit animation length; one plain time" }
+    "--pn-motion-easing": { default: "cubic-bezier(.2, .65, .35, 1)", controls: "row reflow and exit easing; one easing function" }
+    "--pn-enter-opacity": { default: ".48", controls: "opacity an entering item starts from; one number" }
+    "--pn-exit-shift": { default: "10px", controls: "how far a leaving item travels; read through the probe" }
+    "--pn-menu-icon-duration": { default: "150ms", controls: "menu icon morph, transform" }
+    "--pn-menu-icon-fade-duration": { default: "100ms", controls: "menu icon morph, middle line opacity" }
+    "--pn-menu-icon-shift": { default: "4px", controls: "menu icon line travel; matches the default drawing" }
+  private:
+    "--pn-host-active": { default: "color-mix(in srgb, var(--foreground) 12%, var(--accent))", controls: "host read for --pn-active; invalid without both host variables, so --pn-active falls back whole" }
+    "--pn-host-radius": { default: "calc(var(--radius) - 2px)", controls: "host read for --pn-radius; invalid without --radius" }
+  runtime:
+    "--pn-panel-room": { default: "100vh", controls: "room the component measured for the open panel; set inline, not for consumers" }
+
+testing:
+  unit:
+    tests/layout.test.ts: "Both fit policies: prefixes, groups, compaction order, the trigger reserve."
+    tests/tokens.test.ts: "The token block: values with no host theme, which tokens read the host, that nothing the fit measures does, that every token used is declared, and that the code reads the motion and length tokens it names."
+    tests/priority-nav-tokens.test.ts: "The token parser: times, lengths, opacity, and still motion when a token cannot be read."
+  browser:
+    runs: "npm run test:browser -- --browser=all: Chromium, Firefox and WebKit"
+    tests/browser/priority-nav.spec.ts: "Fit, focus following, keyboard, panel placement, touch press, motion and reduced motion."
+    tests/browser/appearance.spec.ts: "Paint-only themes keep the fit; fit inputs refit without a resize."
+    tests/browser/states.spec.ts: "Each state's paint, the shadcn theme reaching only themed specimens, right to left."
+    tests/browser/tokens.spec.ts: "The panel offset is read in pixels, also when the token is a calc()."
+  not_covered:
+    - "Screen-reader announcements are checked as attributes, not with a screen reader."
+    - "Forced-colors mode is not rendered."
+
+examples:
+  basic: |
+    <PriorityNav label="Workspace" items={[
+      { id: "overview", href: "/overview", label: "Overview", current: true },
+      { id: "reports", href: "/reports", label: "Reports", badge: 3 },
+      { id: "settings", href: "/settings", label: "Settings" },
+    ]} />
+  host_overrides: |
+    .app-header .pn-root {
+      --pn-gap: .5rem;          /* a fit input: the probes measure it too */
+      --pn-focus: var(--ring);  /* opt in to the host ring, below 3:1 on the current item */
+    }
+
+dependencies:
+  packages: [react]
+  browser:
+    - "ResizeObserver, for the fit"
+    - "The Popover API, for the top-layer panel; without it the panel is placed absolutely"
+    - "The Web Animations API, for motion; without it nothing moves"
+    - "color-mix(), for the default paint"
+
+customization:
+  render_slots:
+    itemIcon: "(item) => ReactNode. Mounted only when item.icon is non-null."
+    itemLabel: "(item) => ReactNode. The full and panel label; the link's accessible name."
+    itemBadge: "(badge, item) => ReactNode. aria-hidden; the badge text is the link's description."
+    overflowIcon: "(mode: 'text' | 'icon') => ReactNode."
+    overflowLabel: "(label) => ReactNode. label is moreLabel, menuLabel or the current item's label."
+    overflowBadge: "() => ReactNode. The mark on the trigger, outside its measured width."
+  paint_only: "The theme, geometry, panel and motion tokens change no measured width."
+  fit_inputs: "The tokens under tokens_used.fit change measured widths. The hidden probes read them, so they must be set where both the controls and the probes inherit them: on .pn-root."
+  host_theme: "Colour tokens and --pn-radius read shadcn v4 variables when the page defines them, and fall back to system colours. A token that mixes two host variables reads them through a private --pn-host-* declaration, so a half theme falls back whole."
+
+issues:
+  - "The trigger probe measures moreLabel. When menuLabel is much wider, the trigger with every item in the panel can be wider than measured."
+  - "A long panel label wraps; single-line truncation with access to the full label is not provided."
+  - "Until the first measurement every item counts as hidden: rendered without JavaScript, the row is empty and the links wait in the closed panel behind Menu."
+
+implementation_scope:
+  owns_files:
+    - registry/priority-nav.tsx
+    - registry/priority-nav-types.ts
+    - registry/priority-nav-parts.tsx
+    - registry/priority-nav-view.tsx
+    - registry/priority-nav-tokens.ts
+    - registry/fit-navigation.ts
+    - registry/priority-nav.css
+  token_scope: ["--pn-*"]

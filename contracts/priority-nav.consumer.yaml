@@ -1,0 +1,136 @@
+# Consumer contract for Priority Nav: how to place it on a screen, for whoever uses it without having built it.
+# Form: meta/CONSUMER_METACONTRACT.yml. What it guarantees: priority-nav.contract.yaml.
+metadata:
+  component: PriorityNav
+  type: consumer_contract
+  version: 1.0.0
+  meta_contract: { id: consumer-metacontract, path: meta/CONSUMER_METACONTRACT.yml }
+  composition_type: organism
+  composition_pattern: prop-driven
+
+usage:
+  when_to_use:
+    - "One row of page links whose width changes: an app header, a section bar, the navigation part of a toolbar."
+    - "The order of the links is their priority, and the first ones should stay visible longest."
+  when_not_to_use:
+    - "Actions rather than destinations: use buttons, or a menu of actions."
+    - "A hierarchy of places: use breadcrumbs or a sidebar."
+    - "Two levels of navigation in one row: use a sidebar or a second nav."
+
+api:
+  variants:
+    text: "The default: the trigger shows a mark and moreLabel, or menuLabel when the row is empty."
+    icon: "disclosure='icon': a menu icon alone, unless showCurrentInOverflow shows the current item's label."
+  required_props:
+    - "items: readonly PriorityNavItem[]: the destinations, highest priority first"
+    - "label: string: the landmark's accessible name"
+  common_props:
+    - "fitPolicy: 'maximize-items' (default) keeps more items by compacting icon items; 'preserve-labels' keeps labels and hides instead"
+    - "disclosure: 'text' | 'icon'"
+    - "moreLabel, menuLabel: the trigger's name with some items in the row, and with none; translate both"
+    - "showCurrentInOverflow: name the hidden current item on the trigger when its label fits"
+    - "slots: render icons, labels and badges; content only"
+    - "className, dir: scope styles, set the direction"
+    - "showOverflowBadge: mark the trigger when a hidden item has a badge (default true)"
+    - "keepOpenLayout, resizeControlRef: keep the open panel's layout while a resize control is used"
+
+gotchas:
+  - "Give each item a unique id that stays the same across renders, and mark at most one item current, from your router."
+  - "Only neighbours with the same non-empty group move together. Order groups and links by priority."
+  - "A compact item needs compact: 'icon' and a non-null icon; a slot renderer alone does not make it compact."
+  - "Slot renderers also run for the hidden probes: return the same content every time, nothing interactive and no element ids. A full link has no aria-label, so itemLabel must render readable text."
+  - "Give the nav width that can shrink (min-inline-size: 0 in flex and grid parents). Set spacing and type tokens on .pn-root, not on links, so the probes measure what is shown."
+  - "On a page not themed with shadcn, your own --foreground, --popover, --accent, --border, --primary or --radius repaint the nav. Set the --pn-* tokens on .pn-root instead."
+
+recipes:
+  - name: "Links in priority order"
+    description: "The router marks the current item; the width decides the rest."
+    code: |
+      import { PriorityNav } from "@/components/ui/priority-nav"
+
+      <PriorityNav label="Workspace" items={[
+        { id: "overview", href: "/overview", label: "Overview", current: pathname === "/overview" },
+        { id: "reports", href: "/reports", label: "Reports", badge: 3 },
+        { id: "settings", href: "/settings", label: "Settings" },
+      ]} />
+  - name: "Icons that compact, with an icon trigger"
+    description: "Items with compact: 'icon' shrink to their icon before anything hides; the label stays the accessible name."
+    code: |
+      import { Inbox, Settings } from "lucide-react"
+
+      <PriorityNav label="Workspace" disclosure="icon" items={[
+        { id: "inbox", href: "/inbox", label: "Inbox", icon: <Inbox aria-hidden />, compact: "icon" },
+        { id: "settings", href: "/settings", label: "Settings", icon: <Settings aria-hidden />, compact: "icon" },
+        { id: "reports", href: "/reports", label: "Reports" },
+      ]} />
+  - name: "Keep labels, translate the trigger"
+    description: "preserve-labels hides an item instead of compacting it; both trigger names are translated."
+    code: |
+      <PriorityNav label="Bereiche" fitPolicy="preserve-labels" moreLabel="Mehr" menuLabel="Menü" items={items} />
+  - name: "Local overrides in a shadcn theme"
+    description: "A shadcn theme already paints the nav; override a token on .pn-root only where this nav must differ."
+    code: |
+      .app-header .pn-root {
+        --pn-gap: .5rem;          /* a fit input: the probes measure it too */
+        --pn-focus: var(--ring);  /* the host ring: below 3:1 on the current item */
+      }
+
+not_supported:
+  - feature: "Controlling the open state from outside, or replacing a whole link or the trigger"
+    action: "Use the slots for content; the component owns the open state and focus."
+  - feature: "Components composed into the row"
+    action: "Pass items; put other controls next to the nav, not inside it."
+  - feature: "Two levels of navigation"
+    action: "Use a sidebar, or a second nav for the second level."
+
+theming:
+  "--pn-ink": "Text colour. Default: the host's --foreground, or CanvasText."
+  "--pn-surface": "Panel ground. Default: the host's --popover, or Canvas."
+  "--pn-hover": "Hover ground. Default: the host's --accent, or 7% of the text colour."
+  "--pn-active": "Current item ground. Default: the host's accent with 12% of its foreground, or 12% of the text colour."
+  "--pn-line": "Trigger and panel border. Default: the host's --border, or 22% of the text colour."
+  "--pn-focus": "Focus outline colour. Default: var(--pn-ink), not the host's --ring: 10:1 or more on the page, a hovered control and the current item."
+  "--pn-badge-bg": "Default badge ground. Default: the host's --primary, or the ink."
+  "--pn-badge-fg": "Default badge text. Default: the host's --primary-foreground, or the panel ground."
+  "--pn-radius": "Control and panel radius. Default: the host's --radius less 2px, or .55rem."
+  "--pn-gap": "Space between row items. A fit input: set it on .pn-root."
+  "--pn-control-size": "Minimum control height, and the width of a compact item. A fit input."
+  "--pn-panel-offset": "Room between trigger and panel; any length, calc() included."
+  "--pn-panel-shadow": "Panel shadow."
+  "--pn-motion-duration": "Row reflow and exit animation length; one plain time such as 110ms."
+
+slots:
+  itemIcon: { purpose: "Render an item's icon; mounted only when item.icon is non-null", accepts: "(item: PriorityNavItem) => ReactNode" }
+  itemLabel: { purpose: "Render the full and panel label; it is the link's accessible name", accepts: "(item: PriorityNavItem) => ReactNode" }
+  itemBadge: { purpose: "Render a badge; hidden from assistive technology, its text is the link's description", accepts: "(badge: string | number, item: PriorityNavItem) => ReactNode" }
+  overflowIcon: { purpose: "Render the trigger's mark or menu icon", accepts: "(mode: 'text' | 'icon') => ReactNode" }
+  overflowLabel: { purpose: "Render the trigger's label: moreLabel, menuLabel or the current item's label", accepts: "(label: string) => ReactNode" }
+  overflowBadge: { purpose: "Render the mark on the trigger when a hidden item has a badge", accepts: "() => ReactNode" }
+
+parts: [row, item, item-icon, item-label, item-badge, overflow-trigger, overflow-label, overflow-badge, overflow-panel]
+
+distribution:
+  import: 'import { PriorityNav } from "@/components/ui/priority-nav"'
+  install: "npx shadcn@latest add waldfalke/priority-nav/priority-nav"
+  installed_check: components/ui/priority-nav.tsx
+  peer_dependencies: [react]
+  without_js: fails
+  without_js_note: "Until the first measurement every item counts as hidden: the row is empty and the links wait in the closed panel behind Menu, which needs JavaScript to open."
+
+accessibility:
+  label: "Name the landmark with label, distinct from any other nav on the page."
+  item_names: "Keep each item's label meaningful: it names the link as text, as an icon and in the panel."
+  current: "Mark the current page with current: true; it becomes aria-current=page in the row and in the panel."
+  trigger_names: "Translate moreLabel and menuLabel together with the rest of the interface."
+  focus: "Keep a visible focus ring; test Tab, Shift+Tab and Escape after any customization."
+
+common_mistakes:
+  - mistake: "Styling padding or font on row links only"
+    why_bad: "The hidden probes keep the old size, so the row overflows or leaves a gap."
+    correct: "Set the fit tokens on .pn-root, where the probes inherit them too."
+  - mistake: "A slot renderer that returns a button or a link"
+    why_bad: "The item is already a link: a control inside a link is invalid and breaks the keyboard path."
+    correct: "Return content only: text, an icon, a badge."
+  - mistake: "Driving the open state or the item positions from outside"
+    why_bad: "The component owns the fit and the open state; a second owner fights it on every resize."
+    correct: "Pass items in priority order and let the width decide."
