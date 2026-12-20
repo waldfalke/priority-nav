@@ -87,7 +87,7 @@ input[type=range] {
 .workspace-description { font-size: .82rem; color: var(--subtle); margin: 0; max-inline-size: 41ch; overflow-wrap: anywhere; }
 .demo-footer { font-size: .9rem; margin-block-start: 1.3rem; }
 .demo-footer p { margin: 0; max-inline-size: 69ch; color: var(--subtle); }
-.demo-embed { display: grid; grid-template-columns: minmax(0, 1fr); min-block-size: 100vh; padding: .16rem; }
+.demo-embed { display: grid; grid-template-columns: minmax(0, 1fr); padding: .16rem; }
 .demo-embed .instrument { display: flex; flex-direction: column; }
 .demo-embed .test-bed { flex: 1; }
 .demo-embed .pn-panel { max-block-size: max(0px, calc(var(--pn-panel-room, 100vh) - .4rem)); }
@@ -154,6 +154,5 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
 .demo-option small { display: block; margin-block-start: .2rem; color: var(--subtle); font-size: .8rem; }
 .demo-data { margin-block-start: 1rem; }
 .demo-embed { align-content: start; }
-.demo-embed .demo-settings { margin-block-start: .65rem; padding: .5rem .85rem 0; }
+.demo-embed .demo-settings { margin-block-start: .65rem; padding: .5rem .85rem .85rem; }
 .demo-embed .demo-settings h2 { margin-block-end: .4rem; }
-.demo-embed .demo-settings .demo-setting > span { display: none; }

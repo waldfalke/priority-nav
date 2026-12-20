@@ -25,7 +25,8 @@ function App() {
   const [groupLinks, setGroupLinks] = useState(false)
   const [libraryAccess, setLibraryAccess] = useState(true)
   const navigationSlot = useRef<HTMLDivElement>(null)
-  const widthSlider = useRef<HTMLInputElement>(null)
+  const widthControls = useRef<HTMLDivElement>(null)
+  const demo = useRef<HTMLElement>(null)
   const minimum = Math.min(minWidth, availableWidth)
   const width = Math.min(requestedWidth, availableWidth)
 
@@ -37,6 +38,29 @@ function App() {
     window.addEventListener("hashchange", readHash)
     return () => window.removeEventListener("hashchange", readHash)
   }, [libraryAccess])
+
+  useEffect(() => {
+    const root = demo.current
+    if (!embed || !root || window.parent === window) return
+
+    const reportHeight = () => {
+      // The embed can run on any origin. The message carries only its rendered height.
+      window.parent.postMessage({
+        type: "priority-nav:height",
+        height: Math.ceil(root.getBoundingClientRect().height),
+      }, "*")
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.source === window.parent && event.data === "priority-nav:measure") reportHeight()
+    }
+    const observer = new ResizeObserver(reportHeight)
+    window.addEventListener("message", onMessage)
+    observer.observe(root, { box: "border-box" })
+    return () => {
+      window.removeEventListener("message", onMessage)
+      observer.disconnect()
+    }
+  }, [embed])
 
   useLayoutEffect(() => {
     const container = navigationSlot.current
@@ -69,7 +93,7 @@ function App() {
     setLibraryAccess(!libraryAccess)
   }
 
-  return <main className={embed ? "demo demo-embed" : "demo"}>
+  return <main ref={demo} className={embed ? "demo demo-embed" : "demo"}>
     {!embed && <>
       <header className="masthead">
         <a className="masthead-name" href="./">Priority Nav</a>
@@ -91,7 +115,7 @@ function App() {
             }}>
               <PriorityNav label="Workspace" items={items} slots={badgeSlots} disclosure={disclosure}
                 fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu}
-                resizeControlRef={widthSlider} showOverflowBadge={showBadge} />
+                resizeControlRef={widthControls} showOverflowBadge={showBadge} />
             </div>
             <div className="workspace-content" aria-live="polite">
               <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>
@@ -103,14 +127,14 @@ function App() {
           </div>
         </div>
       </div>
-      <div className="instrument-controls">
+      <div className="instrument-controls" ref={widthControls}>
         <label htmlFor="demo-width">Navigation width <output htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
-        {width > 0 && <input ref={widthSlider} id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
+        {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
           onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
       </div>
     </section>
     <section id="comparison" className="demo-settings" aria-label="Comparison settings">
-      <h2>{embed ? "Display options" : "Comparison settings"}</h2>
+      <h2>Comparison settings</h2>
       <div className="demo-settings-grid">
         <div className="demo-setting">
           <span id="appearance-label">Labels and menu button</span>
@@ -121,7 +145,6 @@ function App() {
               {...touchPressHandlers} onClick={() => setDisclosure(previous => previous === "icon" ? "text" : "icon")}>Icon trigger</button>
           </div>
         </div>
-        {!embed && <>
         <div className="demo-setting">
           <span id="fit-policy-label">What fits in the row</span>
           <div className="choice-button" role="group" aria-labelledby="fit-policy-label">
@@ -139,11 +162,10 @@ function App() {
           <span>Show a dot for hidden notifications<small>Watch the menu button when Inbox moves out of the row.</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={groupLinks} onChange={event => setGroupLinks(event.currentTarget.checked)} />
           <span>Group Projects and Analytics<small>Both links move into the menu together.</small></span></label>
-        </>}
       </div>
-      {!embed && <div className="demo-data">
+      <div className="demo-data">
         <button type="button" className="label-switch" onClick={toggleLibrary}>{libraryAccess ? "Remove Library" : "Restore Library"}</button>
-      </div>}
+      </div>
     </section>
     {!embed && <footer className="demo-footer">
       <p>Tab to a navigation link, then press ← to shrink the panel or → to expand it. The focus stays with the link as it moves.</p>

@@ -453,10 +453,10 @@ test("holds the open menu through growth and removes a revoked link immediately"
   await expect(page).toHaveURL(/#settings$/)
 })
 
-for (const viewportWidth of [390, 1280]) {
-  test(`can drag the width slider with an open menu at ${viewportWidth}px`, async ({ page }) => {
+for (const [url, viewportWidth] of [["/", 390], ["/", 1280], ["/?embed", 390], ["/?embed", 1280]] as const) {
+  test(`can drag the width slider with an open menu in ${url} at ${viewportWidth}px`, async ({ page }) => {
     await page.setViewportSize({ width: viewportWidth, height: 900 })
-    await page.goto("/")
+    await page.goto(url)
     const hold = page.getByRole("checkbox", { name: /Keep the open menu stable/ })
     const slider = page.getByRole("slider", { name: "Navigation width" })
     const nav = page.getByRole("navigation", { name: "Workspace" })
