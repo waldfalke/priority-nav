@@ -1,0 +1,402 @@
+# BEHAVIORAL_METACONTRACT.yml
+# The form of a behavioral contract: what a piece of behaviour owns, with no look. Its subject is a hook, a context
+# provider, or the behaviour layer of a component that hands its rendering to a separate view. Its two siblings:
+# SUPPLIER_METACONTRACT.yml (what a component guarantees and how it is built) and CONSUMER_METACONTRACT.yml (how
+# to use it).
+
+id: behavioral-metacontract
+title: "Behavioral contract form"
+version: 1.0.0
+file_suffix: ".behavior.yaml"
+
+description: |
+  A behavioral contract makes ownership explicit: which state and which decisions belong to this behaviour, which
+  neighbouring concerns do not, what it reads from outside, what it guarantees at every moment of its life, and
+  what a caller must not rely on.
+
+  State that piles up in a page is usually a sign that nobody owns it. Naming the owner, and the boundary next to
+  it, is what lets a reader put new state in the right place and change one behaviour without breaking another.
+
+  The three contracts together:
+    supplier  → how a component is built (props, states, tokens, parts)
+    consumer  → how a component is used (when, recipes, slots, limits)
+    behavioral → what a behaviour owns (state, transitions, inputs, guarantees), without a look
+
+purpose:
+  what: "The form of a behaviour's ownership contract"
+  for_whom: "AI agents and developers who build or change behaviour, or decide where state should live"
+  focus: "Ownership and guarantees, not rendering"
+
+does_not_contain:
+  - "Rendering, CSS, tokens"
+  - "Composition of components"
+  - "How the state is stored internally (a state hook, a store, a server), unless a caller can observe it"
+
+# =============================================================================
+# THE MACHINE-READ BLOCK
+# =============================================================================
+#
+# contract_structure is the part of this form a validator reads. For each section:
+#   required: true | false | "<condition in words>"   (a condition is for the reader; a validator reports it as
+#                                                        not checked by machine)
+#   type:     object | array | string | integer | semver | path   (a list means any of them)
+#   fields:   the same shape, one level down
+#   min_items / max_items / max_length / values: limits a validator can check
+#   item_fields: the fields of each item of an array (or of each value of a mapping)
+#   aliases:  other names accepted for a field
+# Everything else in this form is guidance for the author.
+
+contract_structure:
+  sections:
+    metadata:
+      required: true
+      type: object
+      fields:
+        version:
+          required: true
+          type: semver
+        meta_contract:
+          required: true
+          type: object
+          fields:
+            id:
+              required: true
+              type: string
+              values: ["behavioral-metacontract"]
+            path:
+              required: true
+              type: string
+        subject:
+          required: true
+          type: string
+          description: "The hook, provider or component whose behaviour this is"
+        behavior_type:
+          required: true
+          type: string
+          values: ["filter", "data", "collection", "ui_state", "layout", "custom"]
+        source_file:
+          required: true
+          type: path
+        scope:
+          required: true
+          type: string
+          values: ["component", "page", "feature", "app"]
+        delivery:
+          required: true
+          type: string
+          values: ["hook", "context_provider", "component"]
+          description: |
+            hook: a plain hook, no context.
+            context_provider: a provider and a consumer hook; the hook throws outside its provider.
+            component: the behaviour lives in a component that hands its rendering to a separate view component.
+
+    ai_summary:
+      required: true
+      type: object
+      description: "The condensed contract, 15 to 25 lines, right after metadata. Read it first when deciding where state belongs."
+      fields:
+        one_liner:
+          required: true
+          type: string
+          max_length: 100
+          description: "One sentence: what this behaviour manages"
+        source_file:
+          required: true
+          type: path
+        owns:
+          required: true
+          type: array
+          min_items: 1
+          max_items: 5
+          description: "The named patterns it alone is responsible for"
+        not_owned:
+          required: true
+          type: array
+          min_items: 1
+          max_items: 6
+          description: "Neighbouring concerns it does not own, each with its owner («concern → owner»)"
+        interface_quick:
+          required: true
+          type: object
+          max_items: 8
+          description: "The main inputs, state and transitions, as «name: type — what»"
+        gotchas:
+          required: true
+          type: array
+          max_items: 4
+        scope:
+          required: true
+          type: string
+          values: ["component", "page", "feature", "app"]
+        delivery:
+          required: true
+          type: string
+          values: ["hook", "context_provider", "component"]
+
+    semantic_ownership:
+      required: true
+      type: object
+      description: "The core of the contract: what it owns and the boundary next to it"
+      fields:
+        owns:
+          required: true
+          type: array
+          min_items: 1
+          item_fields:
+            name: { required: true, type: string }
+            description: { required: true, type: string }
+            why_here: { required: false, type: string }
+        not_owned:
+          required: true
+          type: array
+          min_items: 1
+          item_fields:
+            concern: { required: true, type: string, aliases: [domain] }
+            owner: { required: true, type: string }
+            reason: { required: false, type: string }
+        rationale:
+          required: false
+          type: string
+
+    interface:
+      required: true
+      type: object
+      fields:
+        inputs:
+          required: false
+          type: object
+          description: "Parameters or props it takes, with types"
+        state:
+          required: true
+          type: object
+          description: "The state it owns, readable or internal, and what each value means"
+        actions:
+          required: true
+          type: object
+          description: |
+            What changes the state: the functions a hook returns, or, for a component's behaviour, the events it
+            handles (a resize, a key, a click outside). Returned functions keep a stable identity; a caller
+            destructures them before using them as dependencies, because the object that holds them is new on
+            every render.
+        meta:
+          required: false
+          type: object
+          description: "Derived flags and values"
+
+    external_inputs:
+      required: true
+      type: object
+      description: |
+        Every channel the behaviour reads besides its parameters, even when the answer is «none». An undeclared
+        channel is where deep links stop applying, back navigation loses state, and server and client disagree.
+      fields:
+        url:
+          required: false
+          type: string
+          description: "Query parameters: which, read when, written how (replace or push)"
+        history_state:
+          required: false
+          type: string
+        storage:
+          required: false
+          type: string
+          description: "Storage read once at start, and under which key"
+        context:
+          required: false
+          type: string
+        environment:
+          required: false
+          type: string
+          description: "The element's size, the writing direction, media queries such as reduced motion"
+
+    lifecycle:
+      required: true
+      type: object
+      description: "What happens at each moment of the behaviour's life; a moment left out is where silent bugs live"
+      fields:
+        on_mount:
+          required: true
+          type: string
+          description: "What it reads first; whether there is a moment before it is ready, and what shows then"
+        on_input_change:
+          required: true
+          type: string
+          description: "What it recomputes or resets when its inputs change"
+        on_unmount:
+          required: true
+          type: string
+          description: "What it cleans up: observers, timers, listeners, running animations"
+        on_navigation:
+          required: false
+          type: string
+          description: "Same page with a new URL, another page, back, a hard reload"
+        ssr_safe:
+          required: false
+          type: [string, boolean]
+          description: "Whether it touches window, document or layout during render"
+
+    invariants:
+      required: false
+      type: array
+      description: "Statements that hold at every moment. Each is a test waiting to be written."
+
+    persistence:
+      required: "for collection and data behaviours"
+      type: object
+      description: |
+        storage (none, localStorage, sessionStorage, indexedDB), key, sync (none, on mutation, on mount,
+        debounced) and migration. The key carries a version ({namespace}_{domain}_v{N}): changing the stored shape
+        without bumping it corrupts data silently, and a bump comes with a migration. Declare «none» rather than
+        leaving the section out, so the future requirement stays visible.
+
+    runtime_enforcement:
+      required: "when delivery is context_provider"
+      type: string
+      description: "What the code itself enforces, beyond types (the consumer hook throws outside its provider)"
+
+    escalation:
+      required: false
+      type: object
+      description: "When a caller has to know about internals. A smell: document it, then plan its removal in migration."
+
+    ownership_scope:
+      required: false
+      type: object
+      description: "The blast radius: files it owns, files a change to it must not touch, and who depends on its interface"
+
+    examples:
+      required: true
+      type: [array, object]
+      min_items: 1
+      description: "At least: the behaviour in use, and how its state reaches a component. A list, or a mapping of named examples."
+
+    migration:
+      required: false
+      type: string
+
+  order: |
+    1. metadata
+    2. ai_summary
+    3. semantic_ownership   <- the core, read first
+    4. interface
+    5. external_inputs
+    6. lifecycle
+    7. invariants
+    8. persistence          (collection and data)
+    9. runtime_enforcement  (context providers)
+    10. escalation
+    11. examples
+    12. migration
+
+# =============================================================================
+# BEHAVIOUR TYPES
+# =============================================================================
+
+behavior_types:
+  filter:
+    description: "Filter state with a staged commit: a pending selection, applied on an explicit commit"
+    owns: ["staged_commit"]
+    state: ["pending", "applied"]
+    actions: ["commit", "reset"]
+    questions:
+      - "Should the filters live in the URL, so a link can be shared?"
+      - "What does back navigation to this page restore?"
+      - "Replace or push when committing?"
+      - "What if the URL names a filter that does not exist?"
+  data:
+    description: "Async loading: data, loading and error owned together"
+    state: ["data", "isLoading", "error"]
+  collection:
+    description: "A user-curated set (favourites, saved items), shared across the app"
+    owns: ["collection_membership"]
+    actions: ["toggle", "has"]
+    needs: ["persistence", "runtime_enforcement"]
+  ui_state:
+    description: "Transient UI state: what is open, what is expanded"
+    owns: ["visibility"]
+  layout:
+    description: "Deciding what fits: measuring, overflow, compaction, and keeping focus and motion right while it changes"
+    questions:
+      - "What is measured, when, and what invalidates a measurement?"
+      - "Which order decides what stays when space runs out?"
+      - "Where does focus go when a focused element moves or disappears?"
+      - "What does reduced motion turn off?"
+  custom:
+    description: "None of the above; say what it owns in one line"
+
+# =============================================================================
+# RULES
+# =============================================================================
+
+validation_rules:
+  structure:
+    - "metadata names the subject, the behaviour type, the source file, the scope and the delivery"
+    - "ai_summary.owns and ai_summary.not_owned have at least one item each"
+    - "interface has state and actions"
+    - "external_inputs and lifecycle are present, with «none» where nothing applies"
+  content:
+    - "owns names patterns, not variable names"
+    - "every not_owned concern names its owner"
+    - "actions are verbs or events; state values are nouns"
+  anti_patterns:
+    - pattern: "not_owned is empty"
+      why_bad: "Every behaviour has neighbours; an empty boundary means it was not thought through"
+    - pattern: "owns mixes data loading and filtering"
+      why_bad: "Two domains, two owners"
+    - pattern: "A caller puts the whole actions object in a dependency list"
+      why_bad: "The object is new on every render, so the memo is recreated every time; destructure the functions"
+    - pattern: "escalation without migration"
+      why_bad: "A known debt with no plan to pay it"
+
+audit_checklist:
+  description: "Signs in a page or component that a behaviour has no owner yet"
+  patterns:
+    - name: "staged_commit_pair"
+      detect: "Two pieces of state such as selectedX and appliedX side by side"
+      belongs_in: "filter"
+    - name: "loading_triple"
+      detect: "data, isLoading and error held separately in one component"
+      belongs_in: "data"
+    - name: "set_collection"
+      detect: "A set of ids the user curates, held in a page"
+      belongs_in: "collection"
+    - name: "visibility_cluster"
+      detect: "Three or more open/closed booleans in one component"
+      belongs_in: "ui_state"
+    - name: "measure_in_render"
+      detect: "Layout read during render instead of in an effect or an observer"
+      belongs_in: "layout"
+
+# =============================================================================
+# EXAMPLE
+# =============================================================================
+
+examples:
+  layout_excerpt: |
+    metadata:
+      version: 1.0.0
+      meta_contract: { id: behavioral-metacontract, path: meta/BEHAVIORAL_METACONTRACT.yml }
+      subject: PriorityNav
+      behavior_type: layout
+      source_file: registry/priority-nav.tsx
+      scope: component
+      delivery: component
+    ai_summary:
+      one_liner: "Decides which items fit in full, which compact, which move to the menu, and keeps focus and motion right"
+      source_file: registry/priority-nav.tsx
+      scope: component
+      delivery: component
+      owns:
+        - "priority_fit (the longest priority prefix that fits, then full labels back in priority order)"
+        - "disclosure (the menu of hidden items: open, close, Escape, click outside)"
+        - "focus_follow (a focused item that moves between row and menu keeps focus)"
+      not_owned:
+        - "rendering the row and menu → PriorityNavView"
+        - "the current page → the caller, through items[].current"
+      interface_quick:
+        "inputs.items": "readonly PriorityNavItem[] — in priority order"
+        "state.presentation": "per item: full | compact | hidden"
+        "state.open": "boolean — the menu is open"
+        "actions.resize": "event — the container's width changed: refit"
+      gotchas:
+        - "Measurements come from a hidden copy of the row; content changes refresh them, resizes reuse them"
