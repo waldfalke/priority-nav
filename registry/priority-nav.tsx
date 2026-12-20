@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react"
 import { fitNavigation, occupiedWidth, type ItemWidth, type Presentation } from "./fit-navigation"
 import { DisclosureContent, ItemContent, Overflow, OverflowBadge, PriorityNavLink, touchPressHandlers } from "./priority-nav-parts"
 import type { PriorityNavProps } from "./priority-nav-types"
+import { lengthsFrom, motionFrom } from "./priority-nav-tokens"
 import { PriorityNavView } from "./priority-nav-view"
 import "./priority-nav.css"
 
@@ -12,9 +13,21 @@ export type { PriorityNavItem, PriorityNavProps, PriorityNavSlots } from "./prio
 export { touchPressHandlers } from "./priority-nav-parts"
 
 const rowLinkSelector = ":scope > li > a[data-pn-item]"
-const layoutMotion = { id: "priority-nav-layout", duration: 110, easing: "cubic-bezier(.2, .65, .35, 1)" }
+const motionId = "priority-nav-layout"
 
-function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) {
+/** The motion tokens as the element sees them when an animation starts. */
+function motionOf(element: Element) {
+  const isEasing = (value: string) => typeof CSS !== "undefined" && CSS.supports("transition-timing-function", value)
+  const { duration, easing, enterOpacity } = motionFrom(element.ownerDocument.defaultView?.getComputedStyle(element), isEasing)
+  return { timing: { id: motionId, duration, easing }, enterOpacity }
+}
+
+/** The length tokens in px, as the browser resolves them on the probe. */
+function lengthsOf(probe: Element | null) {
+  return lengthsFrom(probe ? probe.ownerDocument.defaultView?.getComputedStyle(probe) : undefined)
+}
+
+function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean, shift: number) {
   const box = link.getBoundingClientRect()
   const bounds = layer.getBoundingClientRect()
   const copy = link.cloneNode(true) as HTMLAnchorElement
@@ -28,11 +41,12 @@ function animateExit(link: HTMLAnchorElement, layer: HTMLElement, rtl: boolean) 
     top: `${box.top - bounds.top}px`,
     inlineSize: `${box.width}px`,
   })
+  const { timing } = motionOf(link)
   layer.append(copy)
   const animation = copy.animate([
     { opacity: 1 },
-    { opacity: 0, transform: rtl ? "translateX(-10px)" : "translateX(10px)" },
-  ], layoutMotion)
+    { opacity: 0, transform: `translateX(${rtl ? -shift : shift}px)` },
+  ], timing)
   void animation.finished.then(() => copy.remove(), () => copy.remove())
 }
 
@@ -45,6 +59,7 @@ export function PriorityNav({
   const row = useRef<HTMLUListElement>(null)
   const exitLayer = useRef<HTMLDivElement>(null)
   const ruler = useRef<HTMLDivElement>(null)
+  const tokenProbe = useRef<HTMLSpanElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLUListElement>(null)
   const focusAfterResize = useRef<string | null>(null)
@@ -139,8 +154,9 @@ export function PriorityNav({
         if (layer && next.includes("hidden")) {
           const hiddenIds = new Set(items.filter((_, index) => next[index] === "hidden").map(item => item.id))
           const rtl = getComputedStyle(list!).direction === "rtl"
+          const { exitShift } = lengthsOf(tokenProbe.current)
           for (const link of links) {
-            if (hiddenIds.has(link.dataset.pnItem!)) animateExit(link, layer, rtl)
+            if (hiddenIds.has(link.dataset.pnItem!)) animateExit(link, layer, rtl, exitShift)
           }
         }
       }
@@ -218,7 +234,7 @@ export function PriorityNav({
       const limitBelow = controlTop >= anchor.bottom ? Math.min(controlTop, viewportBottom) : viewportBottom
       const below = Math.max(0, limitBelow - anchor.bottom)
       const above = Math.max(0, anchor.top)
-      const gap = 0.4 * Number.parseFloat(view.getComputedStyle(document.documentElement).fontSize)
+      const gap = lengthsOf(tokenProbe.current).panelOffset
       const showAbove = menu.scrollHeight + menu.offsetHeight - menu.clientHeight + gap > below && above > below
       const availableRoom = showAbove ? above : below
       if (availableRoom !== room) {
@@ -280,6 +296,7 @@ export function PriorityNav({
       const animations = rowAnimations.current
       for (const link of links) animations.get(link)?.cancel()
       const bounds = row.current.getBoundingClientRect()
+      const { timing, enterOpacity } = motionOf(row.current)
       const moves = links.map(link => {
         const previousLeft = positions.get(link.dataset.pnItem!)
         const { left, right } = link.getBoundingClientRect()
@@ -290,9 +307,9 @@ export function PriorityNav({
 
       for (const { link, offset } of moves) {
         if (offset === null) {
-          animations.set(link, link.animate([{ opacity: .48 }, { opacity: 1 }], layoutMotion))
+          animations.set(link, link.animate([{ opacity: enterOpacity }, { opacity: 1 }], timing))
         } else if (Math.abs(offset) >= .5) {
-          animations.set(link, link.animate([{ transform: `translateX(${offset}px)` }, { transform: "none" }], layoutMotion))
+          animations.set(link, link.animate([{ transform: `translateX(${offset}px)` }, { transform: "none" }], timing))
         }
       }
     }
@@ -439,6 +456,6 @@ export function PriorityNav({
       },
     }}
     rowRef={row} rowItems={rowItems} overflow={overflow} motionRef={exitLayer}
-    measurementRef={ruler} measurements={measurements}
+    measurementRef={ruler} measurements={measurements} probeRef={tokenProbe}
   />
 }

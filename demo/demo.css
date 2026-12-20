@@ -3,7 +3,7 @@
   --canvas: #eef0ff;
   --ink: #17193d;
   --subtle: #474d75;
-  --accent: #3d49cc;
+  --demo-accent: #3d49cc;
   --instrument: #fbfbff;
   --rule: #c9cdef;
   font-family: "DM Sans Variable", system-ui, sans-serif;
@@ -13,7 +13,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-inline-size: 0; }
 a { color: inherit; text-underline-offset: .22em; }
-a:focus-visible, .label-switch:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+a:focus-visible, .label-switch:focus-visible, input:focus-visible { outline: 2px solid var(--demo-accent); outline-offset: 3px; }
 .demo { max-inline-size: 72rem; margin-inline: auto; padding: 1.6rem clamp(1rem, 5vw, 4.5rem) 2rem; }
 .masthead, .demo-footer { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; flex-wrap: wrap; }
 .masthead { padding-block: .3rem .85rem; border-block-end: 1px solid var(--rule); font-size: .9rem; }
@@ -29,7 +29,7 @@ h1 { margin: clamp(2.4rem, 7vw, 5rem) 0 .65rem; font-size: clamp(3rem, 8.5vw, 7.
   padding: clamp(.85rem, 2.9vw, 1.55rem);
 }
 .instrument-controls label { display: flex; align-items: baseline; gap: .2rem .75rem; flex-wrap: wrap; font-weight: 700; font-size: .93rem; }
-output { color: var(--accent); font: .81rem "Space Mono", monospace; white-space: nowrap; }
+output { color: var(--demo-accent); font: .81rem "Space Mono", monospace; white-space: nowrap; }
 .label-switch {
   color: var(--ink);
   border: 1px solid var(--rule);
@@ -41,15 +41,15 @@ output { color: var(--accent); font: .81rem "Space Mono", monospace; white-space
   font: inherit;
   font-size: .8rem;
 }
-.label-switch[aria-pressed=true] { color: white; background: var(--accent); border-color: var(--accent); }
+.label-switch[aria-pressed=true] { color: white; background: var(--demo-accent); border-color: var(--demo-accent); }
 .label-switch:is(:active, [data-pn-pressed]) { background: #e4e6ff; }
-.label-switch[aria-pressed=true]:is(:active, [data-pn-pressed]) { background: color-mix(in srgb, var(--accent) 84%, var(--ink)); }
+.label-switch[aria-pressed=true]:is(:active, [data-pn-pressed]) { background: color-mix(in srgb, var(--demo-accent) 84%, var(--ink)); }
 input[type=range] {
   grid-column: 1 / -1;
   cursor: ew-resize;
   inline-size: 100%;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--demo-accent);
 }
 .ruler-track {
   block-size: .9rem;
@@ -78,10 +78,10 @@ input[type=range] {
   box-shadow: .2rem .2rem 0 #dce0fa;
 }
 .workspace-header { max-inline-size: 100%; padding: .55rem; }
-.workspace-header .pn-root { --pn-active: #e4e6ff; --pn-hover: #f0f0ff; --pn-line: #b7bfeb; --pn-focus: var(--accent); --pn-surface: var(--instrument); }
+.workspace-header .pn-root { --pn-active: #e4e6ff; --pn-hover: #f0f0ff; --pn-line: #b7bfeb; --pn-focus: var(--demo-accent); --pn-surface: var(--instrument); }
 .workspace-content { inline-size: min(100%, 24rem); display: flex; flex-wrap: wrap; align-items: start; gap: .65rem; padding: .85rem; }
 .workspace-content > div { min-inline-size: 0; }
-.workspace-glyph { display: grid; place-items: center; flex: none; inline-size: 2.05rem; block-size: 2.05rem; border-radius: .35rem; background: #e4e6ff; color: var(--accent); }
+.workspace-glyph { display: grid; place-items: center; flex: none; inline-size: 2.05rem; block-size: 2.05rem; border-radius: .35rem; background: #e4e6ff; color: var(--demo-accent); }
 .workspace-glyph svg { inline-size: 1.15rem; }
 .workspace-title { font-weight: 700; margin: 0 0 .12rem; overflow-wrap: anywhere; }
 .workspace-description { font-size: .82rem; color: var(--subtle); margin: 0; max-inline-size: 41ch; overflow-wrap: anywhere; }
@@ -98,9 +98,9 @@ input[type=range] {
 .demo-embed .ruler-track { block-size: .625rem; }
 .demo-options { display: flex; gap: .35rem; }
 
-/* The demo connects the Catme accent tokens to its own palette. */
+/* The demo connects the badge's accent tokens to its own palette. */
 [data-demo-badge] {
-  --primary: var(--accent);
+  --primary: var(--demo-accent);
   --primary-foreground: var(--instrument);
   color: var(--ds-badge-accent-fg);
   justify-content: center;
@@ -150,7 +150,7 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
 .choice-button button { border-color: transparent; }
 .choice-button button + button { margin-inline-start: .1rem; }
 .demo-option { display: flex; align-items: start; gap: .4rem; font-size: .86rem; }
-.demo-option input { margin-block-start: .2em; accent-color: var(--accent); }
+.demo-option input { margin-block-start: .2em; accent-color: var(--demo-accent); }
 .demo-option small { display: block; margin-block-start: .2rem; color: var(--subtle); font-size: .8rem; }
 .demo-data { margin-block-start: 1rem; }
 .demo-embed { align-content: start; }

@@ -8,9 +8,10 @@ type PriorityNavViewProps = {
   motionRef: Ref<HTMLDivElement>
   measurementRef: Ref<HTMLDivElement>
   measurements: ReactNode
+  probeRef: Ref<HTMLSpanElement>
 }
 
-export function PriorityNavView({ root, rowRef, rowItems, overflow, motionRef, measurementRef, measurements }: PriorityNavViewProps) {
+export function PriorityNavView({ root, rowRef, rowItems, overflow, motionRef, measurementRef, measurements, probeRef }: PriorityNavViewProps) {
   return <nav {...root} data-slot="priority-nav">
     <ul className="pn-row" ref={rowRef} data-slot="row">
       {rowItems}
@@ -21,6 +22,7 @@ export function PriorityNavView({ root, rowRef, rowItems, overflow, motionRef, m
       <div ref={measurementRef} className="pn-ruler-track">
         {measurements}
       </div>
+      <span ref={probeRef} className="pn-token-probe" />
     </div>
   </nav>
 }
