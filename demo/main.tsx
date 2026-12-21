@@ -75,7 +75,7 @@ function App() {
     setLibraryAccess(!libraryAccess)
   }
 
-  const sharedLayout = !embed || combined
+  const sharedLayout = !embed || combined || query.get("embed") === "demo"
   const widthControl = (
     <div className="instrument-controls" ref={widthControls}>
       <label htmlFor="demo-width">Navigation width <output htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
@@ -122,7 +122,7 @@ function App() {
 
   return <main ref={demo} className={["demo", embed && "demo-embed", sharedLayout && "example-layout"].filter(Boolean).join(" ")}>
     {!embed && <ExampleHeader />}
-    {sharedLayout && <ExampleSwitch active="demo" embed={embed} />}
+    {(!embed || combined) && <ExampleSwitch active="demo" embed={embed} />}
     <section className="instrument" aria-label="Interactive example">
       {sharedLayout ? widthControl : <div className="ruler-track" aria-hidden="true" />}
       <div className="test-bed">

@@ -58,13 +58,38 @@ function Specimen({ state, theme }: { state: StandState; theme: Theme }) {
   </div>
 }
 
-function Cell({ state, theme, overflowHint }: { state: StandState; theme: Theme; overflowHint?: string }) {
+function Cell({ state, theme, overflowHint, gallery }: { state: StandState; theme: Theme; overflowHint?: string; gallery: boolean }) {
   const width = state.window?.width ?? state.box
   const size = state.window ? `${width} × ${state.window.height} window` : `${width} px`
+  const viewport = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!gallery) return
+    const target = state.force?.target ?? state.previewTarget
+    if (!target) return
+    const node = viewport.current!
+    let active = true
+    let frame = 0
+    void document.fonts.ready.then(() => {
+      if (!active) return
+      frame = requestAnimationFrame(() => {
+        const control = forceTarget(node, target)
+        if (!control) return
+        const view = node.getBoundingClientRect()
+        const item = control.getBoundingClientRect()
+        if (item.left < view.left || item.right > view.right) {
+          node.scrollLeft += (item.left + item.right - view.left - view.right) / 2
+        }
+      })
+    })
+    return () => {
+      active = false
+      cancelAnimationFrame(frame)
+    }
+  }, [gallery, state])
 
   return <figure className={`stand-cell ${themeClass(theme)}`} data-scheme={theme.scheme} data-cell={`${state.id}/${theme.id}`}>
-    <figcaption className="stand-tag"><span>{theme.title}</span><span>{size}</span></figcaption>
-    <div className="stand-viewport" data-overflow={overflowHint ? "" : undefined}
+    <figcaption className="stand-tag">{!gallery && <span>{theme.title}</span>}<span>{size}</span></figcaption>
+    <div ref={viewport} className="stand-viewport" data-overflow={overflowHint ? "" : undefined}
       tabIndex={overflowHint ? 0 : undefined} role={overflowHint ? "region" : undefined}
       aria-label={overflowHint ? `${state.title}, ${theme.title} preview` : undefined}
       aria-describedby={overflowHint}>
@@ -76,7 +101,7 @@ function Cell({ state, theme, overflowHint }: { state: StandState; theme: Theme;
   </figure>
 }
 
-function StateExamples({ state }: { state: StandState }) {
+function StateExamples({ state, gallery }: { state: StandState; gallery: boolean }) {
   const plate = useRef<HTMLDivElement>(null)
   const [overflow, setOverflow] = useState(false)
   const hint = useId()
@@ -98,13 +123,17 @@ function StateExamples({ state }: { state: StandState }) {
       {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
     </header>
     <div className="stand-plate" ref={plate} style={{ "--stand-specimen-width": `${width}px` } as CSSProperties}>
-      {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} overflowHint={overflow ? hint : undefined} />)}
+      {(gallery ? themes.slice(0, 1) : themes).map(theme => <Cell key={theme.id} state={state} theme={theme}
+        overflowHint={overflow ? hint : undefined} gallery={gallery} />)}
     </div>
   </section>
 }
 
 function Sheet() {
-  const embed = new URLSearchParams(location.search).get("embed") === "combined"
+  const mode = new URLSearchParams(location.search).get("embed")
+  const gallery = mode === "states"
+  const combined = mode === "combined"
+  const embed = combined || gallery
   const stand = useRef<HTMLElement>(null)
   useEmbedHeight(stand, embed)
   const [selected, setSelected] = useState(0)
@@ -117,15 +146,15 @@ function Sheet() {
   }, [])
   return <main ref={stand} className={embed ? "demo demo-embed stand stand-embed example-layout" : "demo stand example-layout"}>
     {!embed && <ExampleHeader />}
-    <ExampleSwitch active="states" embed={embed} />
+    {!gallery && <ExampleSwitch active="states" embed={embed} />}
     <section className="instrument" aria-label="State examples">
-      {embed && <StatePicker selected={selected} onSelect={setSelected} />}
+      {combined && <StatePicker selected={selected} onSelect={setSelected} />}
       <div className="test-bed stand-examples">
         {!embed && <header className="stand-guide">
           <h2>Every state, every theme</h2>
           <p>Each navigation fits a box of fixed width. Every state is shown in light and dark, with and without the shadcn theme.</p>
         </header>}
-        {states.map((state, index) => (!embed || selected === index) && <StateExamples key={state.id} state={state} />)}
+        {states.map((state, index) => (!combined || selected === index) && <StateExamples key={state.id} state={state} gallery={gallery} />)}
       </div>
     </section>
     {!embed && <footer className="stand-footer">
