@@ -75,40 +75,15 @@ function App() {
     setLibraryAccess(!libraryAccess)
   }
 
-  return <main ref={demo} className={["demo", embed && "demo-embed", (!embed || combined) && "example-layout"].filter(Boolean).join(" ")}>
-    {!embed && <ExampleHeader />}
-    {(!embed || combined) && <ExampleSwitch active="demo" embed={embed} />}
-    <section className="instrument" aria-label="Interactive example">
-      <div className="ruler-track" aria-hidden="true" />
-      <div className="test-bed">
-        <div className="workspace-frame">
-          <div className="workspace-main" ref={navigationSlot}>
-            <div className="workspace-header" style={{ inlineSize: width || undefined }} onKeyDown={event => {
-              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
-              event.preventDefault()
-              setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
-            }}>
-              <PriorityNav label="Workspace" items={items} slots={badgeSlots} disclosure={disclosure}
-                fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu}
-                resizeControlRef={widthControls} showOverflowBadge={showBadge} />
-            </div>
-            <div className="workspace-content" aria-live="polite">
-              <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>
-              <div>
-                <p className="workspace-title">{long ? destination.long : destination.label}</p>
-                <p className="workspace-description">{destination.description}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="instrument-controls" ref={widthControls}>
-        <label htmlFor="demo-width">Navigation width <output htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
-        {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
-          onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
-      </div>
-    </section>
+  const sharedLayout = !embed || combined
+  const widthControl = (
+    <div className="instrument-controls" ref={widthControls}>
+      <label htmlFor="demo-width">Navigation width <output htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
+      {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
+        onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
+    </div>
+  )
+  const settings = (
     <section id="comparison" className="demo-settings" aria-label="Comparison settings">
       <h2>Comparison settings</h2>
       <div className="demo-settings-grid">
@@ -143,6 +118,40 @@ function App() {
         <button type="button" className="label-switch" onClick={toggleLibrary}>{libraryAccess ? "Remove Library" : "Restore Library"}</button>
       </div>
     </section>
+  )
+
+  return <main ref={demo} className={["demo", embed && "demo-embed", sharedLayout && "example-layout"].filter(Boolean).join(" ")}>
+    {!embed && <ExampleHeader />}
+    {sharedLayout && <ExampleSwitch active="demo" embed={embed} />}
+    <section className="instrument" aria-label="Interactive example">
+      {sharedLayout ? widthControl : <div className="ruler-track" aria-hidden="true" />}
+      <div className="test-bed">
+        <div className="workspace-frame">
+          <div className="workspace-main" ref={navigationSlot}>
+            <div className="workspace-header" style={{ inlineSize: width || undefined }} onKeyDown={event => {
+              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+              event.preventDefault()
+              setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
+            }}>
+              <PriorityNav label="Workspace" items={items} slots={badgeSlots} disclosure={disclosure}
+                fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu}
+                resizeControlRef={widthControls} showOverflowBadge={showBadge} />
+            </div>
+            <div className="workspace-content" aria-live="polite">
+              <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>
+              <div>
+                <p className="workspace-title">{long ? destination.long : destination.label}</p>
+                <p className="workspace-description">{destination.description}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {!sharedLayout && widthControl}
+      {sharedLayout && settings}
+    </section>
+    {!sharedLayout && settings}
     {!embed && <footer className="demo-footer">
       <p>Tab to a navigation link, then press ← to shrink the panel or → to expand it. The focus stays with the link as it moves.</p>
       <a href="?workspace">Try it with a live search</a>

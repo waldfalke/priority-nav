@@ -10,6 +10,7 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
   const menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [edges, setEdges] = useState({ start: false, end: false })
+  const [placement, setPlacement] = useState<{ above: boolean; room: number }>()
 
   useEffect(() => {
     const track = row.current!
@@ -52,6 +53,25 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
     }
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    const readViewport = (event: MessageEvent) => {
+      if (event.source !== window.parent || event.data?.type !== "priority-nav:viewport") return
+      const { top, bottom } = event.data
+      if (!Number.isFinite(top) || !Number.isFinite(bottom) || bottom <= top) return
+      const trigger = toggle.current!
+      const bounds = trigger.getBoundingClientRect()
+      const above = bounds.top - top
+      const below = bottom - bounds.bottom
+      const gap = 12
+      const openAbove = below < menu.current!.scrollHeight + gap && above > below
+      setPlacement({ above: openAbove, room: Math.max(trigger.offsetHeight, (openAbove ? above : below) - gap) })
+    }
+    window.addEventListener("message", readViewport)
+    if (window.parent !== window) window.parent.postMessage("priority-nav:viewport", "*")
+    return () => window.removeEventListener("message", readViewport)
+  }, [open])
+
   function choose(index: number) {
     onSelect(index)
     const track = row.current!
@@ -75,11 +95,14 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
       <button ref={toggle} type="button" className="label-switch state-picker-toggle" aria-label="All states"
         aria-expanded={open} aria-controls={menuId} {...touchPressHandlers} onClick={event => {
           event.currentTarget.focus({ preventScroll: true })
+          setPlacement(undefined)
           setOpen(previous => !previous)
         }}>
         All <span aria-hidden="true">▾</span>
       </button>
-      <div ref={menu} id={menuId} className="state-list" role="group" aria-label="State list" hidden={!open}>
+      <div ref={menu} id={menuId} className="state-list" role="group" aria-label="State list" hidden={!open}
+        data-placement={placement?.above ? "above" : undefined}
+        style={placement ? { maxBlockSize: `min(31rem, ${placement.room}px)` } : undefined}>
         {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
           aria-pressed={selected === index} {...touchPressHandlers}
           onClick={() => choose(index)}>

@@ -1,22 +1,16 @@
 /* Each specimen provides its own theme. The surrounding demo uses the shared chrome. */
-.stand-controls.instrument-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-block-start: 0;
-  border-block-end: 1px solid var(--rule);
-}
-.stand-controls h2 { margin: 0; font-size: .93rem; }
+.stand-controls h2 { margin: 0; }
 .stand .stand-examples { min-block-size: 0; display: grid; gap: calc(var(--example-gap) * 2); }
-.stand-guide h2, .stand-state h2 { margin: 0; font-size: 1.15rem; }
-.stand-guide p, .stand-state > header p { max-inline-size: 64ch; margin: .25rem 0 0; color: var(--subtle); font-size: .92rem; }
+.stand-guide h2, .stand-state h2 { margin: 0; font-size: var(--example-title); }
+.stand-guide p, .stand-state > header p { max-inline-size: 64ch; margin: 4px 0 0; color: var(--subtle); font-size: var(--example-text); }
 
 .stand-state { min-inline-size: 0; }
 .stand-state > header { margin-block-end: var(--example-gap); }
-.stand-state code { white-space: nowrap; }
+.stand-state code { font: var(--example-small) "Space Mono", monospace; white-space: nowrap; }
 .stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
 
 .stand-plate {
-  --stand-cell-inset: 1rem;
+  --stand-cell-inset: 16px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(var(--stand-specimen-width) + var(--stand-cell-inset) * 2 + 2px))), 1fr));
   gap: var(--example-gap);
@@ -36,16 +30,16 @@
   min-inline-size: 0;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  border-radius: .6rem;
+  border-radius: var(--example-control-radius);
 }
 .stand-tag {
   display: flex;
   justify-content: space-between;
-  gap: .25rem 1rem;
+  gap: 4px 16px;
   flex-wrap: wrap;
   inline-size: 100%;
   color: color-mix(in srgb, currentColor 66%, transparent);
-  font: .72rem/1.3 "Space Mono", monospace;
+  font: var(--example-small)/1.3 "Space Mono", monospace;
 }
 
 .stand-viewport {
@@ -65,11 +59,10 @@
   font-size: .75rem;
   color: color-mix(in srgb, currentColor 78%, transparent);
 }
-.stand-window { display: block; border: 0; border-radius: .4rem; background: transparent; }
+.stand-window { display: block; border: 0; background: transparent; }
 @media (max-width: 17.5rem) {
   .stand-embed .stand-plate { margin-inline: calc(-1 * var(--example-inset)); }
   .stand-embed .stand-cell { border-inline: 0; border-radius: 0; padding-inline: 0; }
-  .stand-embed .stand-tag { padding-inline: var(--example-inset); }
 }
 
 .stand-footer { margin-block-start: calc(var(--example-gap) * 2); color: var(--subtle); font-size: .88rem; }
@@ -78,11 +71,12 @@
 /* A specimen alone in its window. */
 .stand-solo, .stand-solo body { min-block-size: 100%; }
 .stand-solo-main { padding: 1rem; }
-.state-picker { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .45rem; }
+.state-picker { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
 .state-picker-toggle { white-space: nowrap; }
 .state-picker-toggle[aria-expanded=true] { border-color: var(--demo-accent); }
 .state-pills {
   --state-edge-fade: 28px;
+  --state-start-inset: 4px;
   --state-start-mask: black;
   --state-end-mask: black;
   min-inline-size: 0;
@@ -91,10 +85,10 @@
 .state-pills[data-edge-end=true] { --state-end-mask: transparent; }
 .state-pill-track {
   display: flex;
-  gap: .35rem;
+  gap: 4px;
   overflow-x: auto;
-  padding: 3px var(--state-edge-fade);
-  margin-block: -3px;
+  padding: 4px var(--state-edge-fade) 4px var(--state-start-inset);
+  margin-block: -4px;
   scroll-padding-inline: var(--state-edge-fade);
   scrollbar-width: none;
   mask-image: linear-gradient(90deg, var(--state-start-mask), black var(--state-edge-fade),
@@ -103,14 +97,14 @@
 .state-pill-track::-webkit-scrollbar { display: none; }
 .state-pill-track .label-switch {
   flex: 0 0 auto;
-  max-inline-size: 100%;
+  max-inline-size: calc(100% - var(--state-edge-fade) + var(--state-start-inset));
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .state-list:not([hidden]) {
   position: absolute;
   z-index: 3;
-  inset-block-start: calc(100% + .35rem);
+  inset-block-start: calc(100% + 8px);
   inset-inline-start: 0;
   display: grid;
   inline-size: min(100%, 15rem);
@@ -119,25 +113,25 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--rule) transparent;
-  padding: .25rem;
+  padding: 4px;
   background: var(--instrument);
   border: 1px solid var(--rule);
-  border-radius: .5rem;
+  border-radius: var(--example-control-radius);
   box-shadow: 0 .35rem 1rem #17193d25;
+}
+.state-list[data-placement=above] {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 8px);
 }
 .state-list .label-switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
+  gap: 8px;
   border-color: transparent;
   text-align: start;
 }
-.state-list .label-switch[aria-pressed=true] {
-  color: var(--demo-accent);
-  background: #e4e6ff;
-}
-.state-list .label-switch:hover { background: #f0f0ff; }
+.state-list .label-switch:not([aria-pressed=true]):hover { background: #f0f0ff; }
 .state-list .label-switch:focus-visible {
   outline-offset: -2px;
 }

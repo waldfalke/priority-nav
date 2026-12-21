@@ -134,7 +134,7 @@ test("the All states menu reveals the chosen pill and the wheel moves the row", 
   await expect(firstExample).toBeVisible()
   const exampleBeforeOpen = await firstExample.boundingBox()
   await expect(pills).toHaveAttribute("data-edge-end", "true")
-  await expect(picker).toHaveCSS("padding-inline-start", "28px")
+  await expect(picker).toHaveCSS("padding-inline-start", "4px")
   await expect(picker).toHaveCSS("mask-image", /linear-gradient/)
   await toggle.click()
   await expect(menu).toBeVisible()

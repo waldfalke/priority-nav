@@ -120,7 +120,6 @@ function Sheet() {
     {!embed && <ExampleHeader />}
     <ExampleSwitch active="states" embed={embed} />
     <section className="instrument" aria-label="State examples">
-      <div className="ruler-track" aria-hidden="true" />
       {embed && <StatePicker selected={selected} onSelect={setSelected} />}
       <div className="test-bed stand-examples">
         {!embed && <header className="stand-guide">
