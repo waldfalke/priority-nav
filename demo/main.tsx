@@ -13,7 +13,9 @@ const minWidth = 110
 const maxWidth = 850
 
 function App() {
-  const embed = new URLSearchParams(location.search).has("embed")
+  const query = new URLSearchParams(location.search)
+  const embed = query.has("embed")
+  const combined = query.get("embed") === "combined"
   const [disclosure, setDisclosure] = useState<"text" | "icon">("text")
   const [long, setLong] = useState(false)
   const [selected, setSelected] = useState(() => destinations.find(item => "#" + item.id === location.hash)?.id ?? "overview")
@@ -82,7 +84,7 @@ function App() {
       <h1>One row.<br />Room for all of it.</h1>
       <p className="intro">Adaptive navigation that keeps the most important links within reach.</p>
     </>}
-    <ExampleSwitch active="demo" embed={embed} />
+    {(!embed || combined) && <ExampleSwitch active="demo" embed={embed} />}
     <section className="instrument" aria-label="Interactive example">
       <div className="ruler-track" aria-hidden="true" />
       <div className="test-bed">

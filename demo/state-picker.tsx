@@ -1,0 +1,84 @@
+import { useEffect, useId, useRef, useState } from "react"
+import { touchPressHandlers } from "../registry/priority-nav"
+import { states } from "./states-data"
+
+export function StatePicker({ selected, onSelect }: { selected: number; onSelect: (index: number) => void }) {
+  const title = useId()
+  const menuId = useId()
+  const row = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const [edges, setEdges] = useState({ start: false, end: false })
+
+  useEffect(() => {
+    const track = row.current!
+    const readEdges = () => {
+      const start = track.scrollLeft > 1
+      const end = track.scrollWidth - track.clientWidth - track.scrollLeft > 1
+      setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end })
+    }
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+      const before = track.scrollLeft
+      const units = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? track.clientWidth : 1
+      track.scrollLeft += event.deltaY * units
+      if (track.scrollLeft !== before) event.preventDefault()
+    }
+    const resize = new ResizeObserver(readEdges)
+    resize.observe(track)
+    track.addEventListener("scroll", readEdges, { passive: true })
+    track.addEventListener("wheel", wheel, { passive: false })
+    readEdges()
+    void document.fonts.ready.then(readEdges)
+    return () => {
+      resize.disconnect()
+      track.removeEventListener("scroll", readEdges)
+      track.removeEventListener("wheel", wheel)
+    }
+  }, [])
+
+  function choose(index: number, fromMenu: boolean) {
+    onSelect(index)
+    const track = row.current!
+    const pill = track.querySelector<HTMLButtonElement>(`[data-state-index="${index}"]`)!
+    if (fromMenu) {
+      setOpen(false)
+      pill.focus({ preventScroll: true })
+    }
+    const bounds = track.getBoundingClientRect()
+    const active = pill.getBoundingClientRect()
+    track.scrollLeft += (active.left + active.right - bounds.left - bounds.right) / 2
+  }
+
+  return <section className="instrument stand-controls" aria-labelledby={title} onKeyDown={event => {
+    if (event.key === "Escape" && open) {
+      event.preventDefault()
+      setOpen(false)
+      toggle.current?.focus()
+    }
+  }}>
+    <h2 id={title}>State</h2>
+    <div className="state-picker">
+      <button ref={toggle} type="button" className="label-switch state-picker-toggle" aria-label="All states"
+        aria-expanded={open} aria-controls={menuId} {...touchPressHandlers} onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          setOpen(previous => !previous)
+        }}>
+        All <span aria-hidden="true">▾</span>
+      </button>
+      <div className="state-pills" data-edge-start={edges.start} data-edge-end={edges.end}>
+        <div className="state-pill-track" ref={row} role="group" aria-labelledby={title}>
+          {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
+            data-state-index={index} aria-pressed={selected === index} {...touchPressHandlers}
+            onClick={() => choose(index, false)}>{state.title}</button>)}
+        </div>
+      </div>
+    </div>
+    <div id={menuId} className="state-list" role="group" aria-label="State list" hidden={!open}>
+      {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
+        aria-pressed={selected === index} {...touchPressHandlers}
+        onClick={() => choose(index, true)}>{state.title}</button>)}
+    </div>
+  </section>
+}

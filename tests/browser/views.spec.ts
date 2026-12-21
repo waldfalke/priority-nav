@@ -35,7 +35,7 @@ test("the narrow embed switches in place and tells its host the new height", asy
           frame.height = String(event.data.height);
         }
       });
-      frame.src = "${baseURL}/?embed";
+      frame.src = "${baseURL}/?embed=combined";
     </script>`)
   const host = page.locator("#preview")
   const frame = page.frameLocator("#preview")
@@ -57,13 +57,20 @@ test("the narrow embed switches in place and tells its host the new height", asy
   await stand.click()
   await expect(host).toHaveCount(1)
   await expect(stand).toHaveAttribute("aria-current", "page")
-  const picker = frame.getByRole("combobox", { name: "State" })
-  await expect(picker.locator("option")).toHaveCount(states.length)
+  const picker = frame.getByRole("group", { name: "State" })
+  await expect(picker.getByRole("button")).toHaveCount(states.length)
   await expect(frame.locator(".stand-state")).toHaveCount(1)
   await expect(frame.locator(".stand-cell")).toHaveCount(themes.length)
-  await picker.selectOption({ label: "Menu, open" })
+  const openMenu = picker.getByRole("button", { name: "Menu, open", exact: true })
+  await openMenu.click()
+  await expect(openMenu).toHaveAttribute("aria-pressed", "true")
   await expect(frame.getByRole("heading", { name: "Menu, open" })).toBeVisible()
-  await expect(frame.locator(".stand-window")).toHaveCount(themes.length)
+  const specimens = frame.locator(".stand-window")
+  await expect(specimens).toHaveCount(themes.length)
+  for (const specimen of await specimens.all()) {
+    await expect(specimen.contentFrame().locator("html")).toHaveAttribute("data-stand-ready", "")
+  }
+  await expect(openMenu).toBeFocused()
   await expect(frame.locator(".stand-masthead, .masthead")).toHaveCount(0)
   await expect.poll(heightMatchesContent).toBe(true)
   const standHeight = await reportedHeight()
@@ -77,4 +84,66 @@ test("the narrow embed switches in place and tells its host the new height", asy
   await expect(frame.getByRole("slider")).toBeVisible()
   await expect.poll(heightMatchesContent).toBe(true)
   expect(await reportedHeight()).toBeLessThan(standHeight)
+})
+
+test("every state is reachable at 320px and wide specimens expose a scrollable viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.goto("/?embed=combined&view=states")
+  const picker = page.getByRole("group", { name: "State", exact: true })
+  for (const state of states) {
+    const button = picker.getByRole("button", { name: state.title, exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute("aria-pressed", "true")
+    await expect(page.getByRole("heading", { name: state.title, exact: true })).toBeVisible()
+    await expect(page.locator(".stand-cell")).toHaveCount(themes.length)
+    const widths = await page.locator(".stand-viewport").evaluateAll(viewports =>
+      viewports.map(view => ({ overflow: view.scrollWidth > view.clientWidth, labelled: view.hasAttribute("aria-describedby") }))
+    )
+    expect(widths.every(view => view.overflow === view.labelled)).toBe(true)
+  }
+  await picker.getByRole("button", { name: "Current page", exact: true }).click()
+  const viewport = page.getByRole("region", { name: "Current page, shadcn · light preview", exact: true })
+  await expect(viewport).toHaveAttribute("tabindex", "0")
+  await expect(page.getByText("Scroll sideways to see the full preview").first()).toBeVisible()
+  expect(await viewport.evaluate(element => {
+    element.scrollLeft = element.scrollWidth
+    return element.scrollLeft
+  })).toBeGreaterThan(0)
+  expect(await page.locator("html").evaluate(root => root.scrollWidth)).toBe(320)
+})
+
+test("the legacy embed keeps the original demo without the view controls", async ({ page }) => {
+  await page.goto("/?embed")
+  await expect(page.getByRole("slider", { name: "Navigation width" })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Priority Nav examples" })).toHaveCount(0)
+  await expect(page.getByRole("group", { name: "State", exact: true })).toHaveCount(0)
+})
+
+test("the All states menu reveals the chosen pill and the wheel moves the row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.goto("/?embed=combined&view=states")
+  const toggle = page.getByRole("button", { name: "All states" })
+  const menu = page.getByRole("group", { name: "State list" })
+  const picker = page.getByRole("group", { name: "State", exact: true })
+  const pills = page.locator(".state-pills")
+  await expect(pills).toHaveAttribute("data-edge-end", "true")
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-expanded", "true")
+  await expect(menu.getByRole("button")).toHaveCount(states.length)
+  await expect(menu.getByRole("button", { name: "Current page", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await menu.getByRole("button", { name: "Long labels", exact: true }).click()
+  const selected = picker.getByRole("button", { name: "Long labels", exact: true })
+  await expect(selected).toBeFocused()
+  await expect(selected).toHaveAttribute("aria-pressed", "true")
+  await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  await expect(pills).toHaveAttribute("data-edge-start", "true")
+  await expect(pills).toHaveAttribute("data-edge-end", "false")
+  await picker.hover()
+  await page.mouse.wheel(0, -180)
+  await expect(pills).toHaveAttribute("data-edge-end", "true")
+  await toggle.click()
+  await expect(menu.getByRole("button", { name: "Long labels", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await page.keyboard.press("Escape")
+  await expect(toggle).toBeFocused()
+  await expect(toggle).toHaveAttribute("aria-expanded", "false")
 })

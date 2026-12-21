@@ -2,12 +2,12 @@ import { useEffect, type RefObject } from "react"
 import "./example-switch.css"
 
 export function ExampleSwitch({ active, embed }: { active: "demo" | "states"; embed: boolean }) {
-  const demo = embed ? "./?embed" : "./"
-  const states = embed ? "./?embed&view=states" : "./?view=states"
+  const demo = embed ? "./?embed=combined" : "./"
+  const states = embed ? "./?embed=combined&view=states" : "./?view=states"
 
-  return <nav className="example-switch" aria-label="Priority Nav examples">
-    <a href={demo} aria-current={active === "demo" ? "page" : undefined}>Demo</a>
-    <a href={states} aria-current={active === "states" ? "page" : undefined}>States</a>
+  return <nav className="choice-button example-switch" aria-label="Priority Nav examples">
+    <a className="label-switch" href={demo} aria-current={active === "demo" ? "page" : undefined}>Demo</a>
+    <a className="label-switch" href={states} aria-current={active === "states" ? "page" : undefined}>States</a>
   </nav>
 }
 

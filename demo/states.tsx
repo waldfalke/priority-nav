@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { createRoot } from "react-dom/client"
 import { PriorityNav, type PriorityNavItem } from "../registry/priority-nav"
 import "@fontsource-variable/dm-sans"
@@ -6,9 +6,11 @@ import "@fontsource/space-mono/latin-400.css"
 import { destinations, icon } from "./destinations"
 import { forceAttribute, forceTarget, mirrorStateRules } from "./force-state"
 import { rtl, states, themes, type StandState, type Theme } from "./states-data"
+import "./demo.css"
 import "./shadcn-theme.css"
 import "./states.css"
 import { ExampleSwitch, useEmbedHeight } from "./example-switch"
+import { StatePicker } from "./state-picker"
 
 const compact = new Set(["overview", "projects", "inbox"])
 const repo = "https://github.com/waldfalke/priority-nav"
@@ -58,18 +60,37 @@ function Specimen({ state, theme }: { state: StandState; theme: Theme }) {
 }
 
 function Cell({ state, theme }: { state: StandState; theme: Theme }) {
-  const size = state.window ? `${state.window.width} × ${state.window.height} window` : `${state.box} px`
+  const width = state.window?.width ?? state.box
+  const size = state.window ? `${width} × ${state.window.height} window` : `${width} px`
+  const viewport = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState(false)
+  const hint = useId()
+  useLayoutEffect(() => {
+    const node = viewport.current!
+    const measure = () => setOverflow(width > node.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [width])
+
   return <figure className={`stand-cell ${themeClass(theme)}`} data-scheme={theme.scheme} data-cell={`${state.id}/${theme.id}`}>
     <figcaption className="stand-tag"><span>{theme.title}</span><span>{size}</span></figcaption>
-    {state.window
-      ? <iframe className="stand-window" src={`./states.html?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
-          style={{ inlineSize: state.window.width, blockSize: state.window.height }} />
-      : <Specimen state={state} theme={theme} />}
+    <div ref={viewport} className="stand-viewport" data-overflow={overflow ? "" : undefined}
+      tabIndex={overflow ? 0 : undefined} role={overflow ? "region" : undefined}
+      aria-label={overflow ? `${state.title}, ${theme.title} preview` : undefined}
+      aria-describedby={overflow ? hint : undefined}>
+      {state.window
+        ? <iframe className="stand-window" src={`./states.html?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
+            style={{ inlineSize: width, blockSize: state.window.height }} />
+        : <Specimen state={state} theme={theme} />}
+    </div>
+    {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
   </figure>
 }
 
 function Sheet() {
-  const embed = new URLSearchParams(location.search).has("embed")
+  const embed = new URLSearchParams(location.search).get("embed") === "combined"
   const stand = useRef<HTMLElement>(null)
   useEmbedHeight(stand, embed)
   const [selected, setSelected] = useState(0)
@@ -92,15 +113,11 @@ function Sheet() {
       component falls back to the system colours of the page.</p>
     </>}
     <ExampleSwitch active="states" embed={embed} />
-    {embed && <label className="stand-select">
-      State
-      <select value={selected} onChange={event => setSelected(Number(event.currentTarget.value))}>
-        {states.map((state, index) => <option key={state.id} value={index}>{state.title}</option>)}
-      </select>
-    </label>}
-    {states.map((state, index) => (!embed || selected === index) && <section key={state.id} className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
+    {embed && <StatePicker selected={selected} onSelect={setSelected} />}
+    {states.map((state, index) => (!embed || selected === index) && <section key={state.id}
+      className={embed ? "stand-state instrument test-bed" : "stand-state"} id={state.id} aria-labelledby={`${state.id}-title`}>
       <header>
-        <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+        {!embed && <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}
         <h2 id={`${state.id}-title`}>{state.title}</h2>
         <p>{state.caption}</p>
       </header>
@@ -132,9 +149,16 @@ function Solo({ state, theme }: { state: StandState; theme: Theme }) {
       for (let frame = 0; frame < 120 && !cancelled; frame++) {
         const trigger = document.querySelector<HTMLButtonElement>(".pn-row .pn-trigger")
         if (trigger) {
-          if (trigger.getAttribute("aria-expanded") !== "true") trigger.click()
-          // A pointer leaves no focus ring; drop the focus the click handler gave the button.
-          trigger.blur()
+          if (trigger.getAttribute("aria-expanded") !== "true") {
+            // Open the specimen without taking focus away from the picker in the parent frame.
+            const specimen = trigger.closest("main")!
+            specimen.inert = true
+            try {
+              trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+            } finally {
+              specimen.inert = false
+            }
+          }
           await new Promise(resolve => requestAnimationFrame(resolve))
           document.documentElement.dataset.standReady = ""
           return

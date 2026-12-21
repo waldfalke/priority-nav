@@ -1,29 +1,19 @@
-.example-switch {
-  display: flex;
-  gap: .3rem;
-  margin-block-end: .75rem;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: .65rem;
-  padding: .2rem;
+.example-switch { margin-block-end: .75rem; }
+.demo-embed > .example-switch, .stand-embed > .example-switch {
+  justify-self: start;
+  align-self: start;
+  margin: .5rem .35rem .65rem;
 }
-
-.example-switch a {
+.example-switch .label-switch {
   display: inline-flex;
   align-items: center;
-  min-block-size: 44px;
-  padding-inline: .85rem;
-  border-radius: .45rem;
+  justify-content: center;
+  padding-inline: .8rem;
   text-decoration: none;
-  font-size: .9rem;
 }
-
-.example-switch a:hover {
-  background: color-mix(in srgb, currentColor 6%, transparent);
+.example-switch .label-switch[aria-current="page"] {
+  color: white;
+  background: var(--demo-accent);
+  border-color: var(--demo-accent);
 }
-
-.example-switch a[aria-current="page"] {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  font-weight: 700;
-}
+.example-switch .label-switch:focus-visible { outline: 2px solid var(--demo-accent); }

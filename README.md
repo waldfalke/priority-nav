@@ -207,9 +207,9 @@ and dark. The states: current page, hover, keyboard focus, pressed, badge, icon
 only, overflow into More, current page inside More, menu open, right to left
 and long labels. Hover, focus and press are mirrored onto the control so they
 can be seen at rest. Open `?view=states` to link directly to the stand. The older
-`states.html` address still opens it. Both views work with `?embed`, which removes
-the site header and supports automatic frame height. In the embed, pick a state
-to see its four themes. The browser
+`states.html` address still opens it. Use `?embed=combined` for both views without
+the site header and with automatic frame height. Pick a state to see its four
+themes. The older `?embed` address still shows only the demo. The browser
 tests read the same list, so a state added to the stand is checked.
 
 ## Development
