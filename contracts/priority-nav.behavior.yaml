@@ -19,7 +19,7 @@ ai_summary:
     - "markup → PriorityNavView and the parts"
     - "item content → the slots"
   interface_quick:
-    props: "PriorityNavProps: items, label, fitPolicy, disclosure, labels, slots"
+    props: "PriorityNavProps: items, label, fitPolicy, disclosure, moreLabel, menuLabel, slots"
     "state.presentations": "per item: full | compact | hidden"
     "state.open": "boolean: the panel is shown"
     "observable.data-pn-mode": "full | compact, on each row link"

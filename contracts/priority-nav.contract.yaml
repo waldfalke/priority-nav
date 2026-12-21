@@ -27,7 +27,9 @@ ai_summary:
     - "--pn-focus is the ink, not the host's --ring: a neutral ring as a 2px inset outline falls under 3:1 on the current item."
     - "The component parses --pn-motion-duration (one time), --pn-motion-easing (one easing function) and --pn-enter-opacity (one number or percentage). A value it cannot read turns that part off: no duration, linear easing, no fade. Lengths it reads through a probe, so any length works, calc() included."
   patterns: ["priority-plus navigation", "disclosure navigation"]
-  related: [registry/fit-navigation.ts, registry/priority-nav-tokens.ts]
+  related:
+    - "Sidebar: holds a second level of places, which one row of links does not carry"
+    - "Breadcrumb: shows where a page sits in a hierarchy, which this nav does not"
 
 component:
   name: PriorityNav
@@ -93,7 +95,7 @@ data_attributes:
   data-pn-mode: "full or compact, on a link."
   data-pn-icon-only: "On an icon-only trigger."
   data-pn-current-label: "On a trigger that shows the hidden current item's label."
-  data-pn-hidden-badge: "On a trigger whose panel holds an item with a badge."
+  data-pn-hidden-badge: "On the trigger while showOverflowBadge is on (the default) and its panel holds an item with an active badge: a number above 0, or a non-empty string other than '0'. The trigger then draws the overflow badge and names those badges in its aria-description."
   data-pn-pressed: "On the trigger during a touch press."
   data-pn-top-layer: "On the panel while it is in the top layer."
   data-pn-above: "On the panel when it opens above the trigger."
@@ -170,11 +172,24 @@ tokens_used:
   runtime:
     "--pn-panel-room": { default: "100vh", controls: "room the component measured for the open panel; set inline, not for consumers" }
 
+validation:
+  contracts:
+    command: "node scripts/validate-contracts.mjs"
+    checks: "Each contract against its form in contracts/meta/: the required sections and fields, their types and their limits. Against registry/: every --pn-* property a contract names is declared in the stylesheet; every --pn-* property the stylesheet declares is in tokens_used; a default stated in tokens_used is the declared value; each key of a top-level slots section is a key of the component's slots API; each name in parts is a data-slot in the markup; each field the form types as a path names a file that exists."
+    test: "tests/contracts.test.mjs, with its plants"
+  hardcodes:
+    command: "node scripts/check-hardcodes.mjs"
+    checks: "No raw colour, length, shadow, duration, easing or opacity in the CSS or code under registry/ outside the --pn-* token declarations."
+    test: "tests/hardcodes.test.mjs, with its plants"
+  runs: "npm test runs both tests with the unit tests; CI (.github/workflows/pages.yml) runs npm test on a push to main and on every pull request."
+
 testing:
   unit:
     tests/layout.test.ts: "Both fit policies: prefixes, groups, compaction order, the trigger reserve."
     tests/tokens.test.ts: "The token block: values with no host theme, which tokens read the host, that nothing the fit measures does, that every token used is declared, and that the code reads the motion and length tokens it names."
     tests/priority-nav-tokens.test.ts: "The token parser: times, lengths, opacity, and still motion when a token cannot be read."
+    tests/contracts.test.mjs: "The contract validator over the three contracts, with its plants built in memory: a required field removed, an undeclared token, a declared token left out of tokens_used, a slot or part the source does not have, a missing source file, a value outside the form's list, a stated default the stylesheet does not declare, a form path that leads nowhere, and a folder with no contract, which stays unchecked."
+    tests/hardcodes.test.mjs: "The hardcode guard over registry/, with its plants built in memory: a literal colour, length, shadow, duration, easing or opacity outside the --pn-* tokens is red, focus painted with a system colour around its token is red, and what the guard keeps stays green."
   browser:
     runs: "npm run test:browser -- --browser=all: Chromium, Firefox and WebKit"
     tests/browser/priority-nav.spec.ts: "Fit, focus following, keyboard, panel placement, touch press, motion and reduced motion."
