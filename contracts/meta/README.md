@@ -28,13 +28,18 @@ It opens the rest only when the task needs it.
 
 - each contract against its form, with the required sections, required fields, types and limits read from the form itself;
   its `metadata.meta_contract.path`, read from the contract's folder, must lead to that form;
-- each contract against the source:
-  - every custom property it names is declared in the stylesheet;
-  - every custom property the stylesheet declares under the supplier's `token_scope` is listed in `tokens_used`;
-  - a `default` stated in `tokens_used` is the value the stylesheet declares;
-  - every slot is a key of the component's `slots` prop;
-  - every part is a `data-slot` value in the markup;
-  - every file it points to exists.
+- each contract against the source, read from the files directly in `registry/` (not its subfolders):
+  - every custom property under the supplier's `token_scope` that a contract names anywhere, in a value or a key, is
+    declared in a stylesheet;
+  - every custom property the stylesheet declares under the supplier's `token_scope` has an entry of its own in
+    `tokens_used`;
+  - a `default` stated in the supplier's `tokens_used` is the value the stylesheet declares;
+  - every key of a contract's top-level `slots` section is a key of the component's `…Slots` type;
+  - every entry of a contract's top-level `parts` list is a `data-slot` value in the markup;
+  - every field the form types as `path` names a file that exists.
+
+Slots and files named elsewhere, such as `customization.render_slots`, `component.files`, `owns_files`, `related` or
+the test files under `testing`, are not checked: keep them true by hand.
 
 A condition written in words, such as «when the component has more than one variant», is for the reader, and the
 validator reports it as not checked.
