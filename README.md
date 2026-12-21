@@ -92,11 +92,11 @@ Colour and radius reach the component through three layers, each in one place.
    A token that mixes two host variables reads both through a private
    declaration with no fallback, so a host that has only one of them gets the
    fallback as a whole, never half a mix.
-3. **Use.** Every rule in the stylesheet reads `--pn-*`; none reads a host
-   variable.
+3. **Use.** Component declarations consume `--pn-*`. Host variables are read
+   only in the token layer.
 
-With no theme on the page every token resolves to its system-colour fallback
-(`CanvasText`, `Canvas`, mixes of `currentColor`), so the component works
+With no theme on the page colours fall back to `CanvasText`, `Canvas` and
+   mixes of `currentColor`, so the component works
 outside shadcn. In a shadcn project its colours, radius and dark theme arrive
 with no extra code.
 
@@ -134,8 +134,9 @@ starts or the panel is placed.
   The component reads the pixels the browser resolves; `em` counts the nav's
   font size.
 - `--pn-motion-duration`, `--pn-motion-easing` and `--pn-enter-opacity` must each
-  be one plain time, easing function or number. Anything else gives still
-  motion.
+  be one plain time, easing function or number (opacity also accepts a
+  percentage). Invalid values fall back individually to zero duration, linear
+  easing or fully visible opacity.
 
 ### Pattern, view, parts
 

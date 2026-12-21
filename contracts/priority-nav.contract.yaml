@@ -35,9 +35,9 @@ component:
   name: PriorityNav
   description: |
     A nav landmark with one row of links. Links that do not fit move, in order, into a panel behind a More
-    button (Menu when no link is left in the row). The width of every item is measured from hidden probes in
-    full and compact form, so the row never overflows and never reflows twice. Delivered as a shadcn registry
-    item: the component, its fit helper, its token reader and its stylesheet.
+    button (Menu when no link is left in the row). The fit uses the rendered widths of invisible probes for
+    each item's full form and, where supported, compact form. Delivered as a shadcn registry item: the
+    component, its fit helper, its token reader and its stylesheet.
   exports: [PriorityNav, PriorityNavProps, PriorityNavItem, PriorityNavSlots, FitPolicy, touchPressHandlers]
   files:
     - registry/priority-nav.tsx
@@ -123,7 +123,7 @@ tokens_used:
     "--pn-active-ink": { default: "var(--accent-foreground, currentColor)", controls: "text of the current item; reads the host --accent-foreground, otherwise inherits" }
     "--pn-pressed": { default: "color-mix(in srgb, var(--pn-ink) 12%, var(--pn-active))", controls: "ground of the trigger while a touch presses it" }
     "--pn-line": { default: "var(--border, color-mix(in srgb, currentColor 22%, transparent))", controls: "trigger and panel border colour; reads the host --border" }
-    "--pn-focus": { default: "var(--pn-ink)", controls: "focus outline colour; the ink, not the host ring, so it stays above 3:1" }
+    "--pn-focus": { default: "var(--pn-ink)", controls: "focus outline colour; the ink, not the host ring, with contrast documented for the neutral themes" }
     "--pn-badge-bg": { default: "var(--primary, var(--pn-ink))", controls: "default badge ground; reads the host --primary" }
     "--pn-badge-fg": { default: "var(--primary-foreground, var(--pn-surface))", controls: "default badge text; reads the host --primary-foreground" }
     "--pn-radius": { default: "var(--pn-host-radius, .55rem)", controls: "control and panel radius; reads the host --radius less 2px" }

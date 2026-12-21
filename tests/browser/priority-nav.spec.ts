@@ -384,7 +384,7 @@ test("scrolls only the menu to reveal a link that receives focus during resize",
   await expect(menu).toHaveCount(0)
 })
 
-test("keeps the Catme counter compact and quiet beside the Inbox icon", async ({ page }) => {
+test("keeps the notification badge compact beside the Inbox icon", async ({ page }) => {
   await page.goto("/?embed")
   await width(page, 530)
   const inbox = page.locator('.pn-row [data-pn-item="inbox"][data-pn-mode="compact"]')

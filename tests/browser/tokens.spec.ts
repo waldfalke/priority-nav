@@ -28,3 +28,21 @@ for (const { token, expected } of offsets) {
     })).toBeCloseTo(want, 1)
   })
 }
+
+
+test("an invalid easing token cannot stop a resize", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", error => errors.push(error.message))
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto("/?embed")
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  const slider = page.getByRole("slider", { name: "Navigation width" })
+  await expect(page.locator(".pn-row a[data-pn-item]")).toHaveCount(6)
+  await page.addStyleTag({ content: ".pn-root { --pn-motion-easing: ease, linear; }" })
+  await slider.press("Home")
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect(errors).toEqual([])
+  await expect(page.locator(".pn-row .pn-trigger")).toBeVisible()
+  await expect(page.locator(".pn-exit-layer a")).toHaveCount(0)
+})

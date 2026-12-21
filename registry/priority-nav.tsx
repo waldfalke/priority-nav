@@ -17,7 +17,15 @@ const motionId = "priority-nav-layout"
 
 /** The motion tokens as the element sees them when an animation starts. */
 function motionOf(element: Element) {
-  const isEasing = (value: string) => typeof CSS !== "undefined" && CSS.supports("transition-timing-function", value)
+  const isEasing = (value: string) => {
+    try {
+      // The Web Animations parser accepts a single easing, unlike the CSS transition property.
+      new KeyframeEffect(null, null, { easing: value })
+      return true
+    } catch {
+      return false
+    }
+  }
   const { duration, easing, enterOpacity } = motionFrom(element.ownerDocument.defaultView?.getComputedStyle(element), isEasing)
   return { timing: { id: motionId, duration, easing }, enterOpacity }
 }

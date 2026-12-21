@@ -2,7 +2,7 @@
 // The contract validator: each contract in contracts/ against its form in contracts/meta/, and against the source.
 //
 // Usage: node scripts/validate-contracts.mjs [root]      (root defaults to the repository)
-// Exit 0: every contract holds. Exit 1: one line per problem. Exit 2: no form or no contract was read (unchecked).
+// Exit 0: the checked contract requirements hold. Exit 1: one line per problem. Exit 2: no form or no contract was read (unchecked).
 //
 // Against the form: a contract's kind is its file suffix, and each form declares its own (file_suffix). The
 // required sections and fields, their types and their limits come from the form's contract_structure, never from a
