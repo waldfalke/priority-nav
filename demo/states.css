@@ -3,12 +3,10 @@
 .stand-embed { display: flow-root; padding: .16rem; }
 .stand-controls { padding: .65rem; margin-block-end: .5rem; }
 .stand-controls h2 { margin: 0 0 .45rem; font-size: .92rem; }
-.stand-options { flex-wrap: wrap; }
 .stand-embed .stand-state { padding: .65rem .25rem .25rem; }
 .stand-embed .stand-state > header { display: block; padding-inline: .4rem; }
-.stand-embed .stand-cell { padding: .55rem .2rem .55rem; }
 .stand-embed .stand-plate {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--stand-specimen-width) + 1rem)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--stand-specimen-width) + 2rem + 2px)), 1fr));
 }
 .stand-masthead { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; padding-block: .3rem .85rem; border-block-end: 1px solid var(--rule); font-size: .9rem; }
 .stand-name { font-weight: 700; text-decoration: none; }
@@ -18,6 +16,7 @@
 .stand-state { padding-block: 1.5rem 1.8rem; border-block-start: 1px solid var(--rule); }
 .stand-state > header { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: .3rem; margin-block-end: 1rem; }
 .stand-number { padding-block-start: .3rem; color: var(--subtle); font: .78rem "Space Mono", monospace; }
+.stand-state code { white-space: nowrap; }
 .stand-state h2 { margin: 0; font-size: 1.15rem; }
 .stand-state > header p { grid-column: 2; max-inline-size: 72ch; margin: .3rem 0 0; color: var(--subtle); font-size: .92rem; }
 
@@ -80,30 +79,32 @@
 .state-picker-toggle { white-space: nowrap; }
 .state-picker-toggle[aria-expanded=true] { border-color: var(--demo-accent); }
 .state-picker .label-switch, .state-list .label-switch { min-block-size: 44px; }
-.state-pills { position: relative; min-inline-size: 0; }
+.state-pills {
+  --state-edge-fade: 28px;
+  --state-start-mask: black;
+  --state-end-mask: black;
+  min-inline-size: 0;
+}
+.state-pills[data-edge-start=true] { --state-start-mask: transparent; }
+.state-pills[data-edge-end=true] { --state-end-mask: transparent; }
 .state-pill-track {
   display: flex;
   gap: .35rem;
   overflow-x: auto;
-  padding: 3px;
-  margin: -3px;
-  scroll-padding-inline: .65rem;
+  padding: 3px var(--state-edge-fade);
+  margin-block: -3px;
+  scroll-padding-inline: var(--state-edge-fade);
   scrollbar-width: none;
+  mask-image: linear-gradient(90deg, var(--state-start-mask), black var(--state-edge-fade),
+    black calc(100% - var(--state-edge-fade)), var(--state-end-mask));
 }
 .state-pill-track::-webkit-scrollbar { display: none; }
-.state-pill-track .label-switch { flex: 0 0 auto; white-space: nowrap; }
-.state-pills::before, .state-pills::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inline-size: .75rem;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 1;
+.state-pill-track .label-switch {
+  flex: 0 0 auto;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-.state-pills::before { inset-inline-start: 0; background: linear-gradient(90deg, var(--instrument), transparent); }
-.state-pills::after { inset-inline-end: 0; background: linear-gradient(270deg, var(--instrument), transparent); }
-.state-pills[data-edge-start=true]::before, .state-pills[data-edge-end=true]::after { opacity: 1; }
 .state-list:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

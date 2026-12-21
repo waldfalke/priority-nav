@@ -114,19 +114,24 @@ function Sheet() {
     </>}
     <ExampleSwitch active="states" embed={embed} />
     {embed && <StatePicker selected={selected} onSelect={setSelected} />}
-    {states.map((state, index) => (!embed || selected === index) && <section key={state.id}
-      className={embed ? "stand-state instrument test-bed" : "stand-state"} id={state.id} aria-labelledby={`${state.id}-title`}>
-      <header>
-        {!embed && <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}
-        <h2 id={`${state.id}-title`}>{state.title}</h2>
-        <p>{state.caption}</p>
-      </header>
-      <div className="stand-plate" style={embed ? {
-        "--stand-specimen-width": `${state.window?.width ?? state.box}px`,
-      } as CSSProperties : undefined}>
-        {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} />)}
-      </div>
-    </section>)}
+    {states.map((state, index) => {
+      if (embed && selected !== index) return null
+      const token = 'aria-current="page"'
+      const [before, after] = state.caption.split(token)
+      return <section key={state.id} className={embed ? "stand-state instrument test-bed" : "stand-state"}
+        id={state.id} aria-labelledby={`${state.id}-title`}>
+        <header>
+          {!embed && <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}
+          <h2 id={`${state.id}-title`}>{state.title}</h2>
+          <p>{before}{after !== undefined && <><code>{token}</code>{after}</>}</p>
+        </header>
+        <div className="stand-plate" style={embed ? {
+          "--stand-specimen-width": `${state.window?.width ?? state.box}px`,
+        } as CSSProperties : undefined}>
+          {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} />)}
+        </div>
+      </section>
+    })}
     {!embed && <footer className="stand-footer">
       <p>Hover, keyboard focus and press are shown by mirroring the component's own state rules onto the marked
         control{mirrored === null ? "" : ` (${mirrored} rules mirrored)`}; every control still answers the pointer and
