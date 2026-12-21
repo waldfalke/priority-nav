@@ -1,14 +1,24 @@
-.example-switch { margin-block-end: .75rem; }
-.demo-embed > .example-switch, .stand-embed > .example-switch {
-  justify-self: start;
-  align-self: start;
-  margin: .5rem .35rem .65rem;
+.example-layout {
+  --example-gap: .75rem;
+  --example-inset: clamp(.75rem, 2.35vw, 1.65rem);
 }
+.example-layout .test-bed { padding: var(--example-inset); }
+@media (max-width: 35rem) {
+  .demo-embed.example-layout:not(.stand-embed) .test-bed { min-block-size: 14rem; }
+}
+.example-layout .instrument-controls { gap: .5rem; padding: var(--example-inset); }
+.example-layout .instrument > .ruler-track { block-size: .625rem; }
+.example-layout .label-switch, .example-layout input[type=range] { min-block-size: 44px; }
+.example-layout .choice-button { font-weight: 650; }
+.demo.example-layout .demo-settings { padding-inline: var(--example-inset); }
+.demo.example-layout .demo-settings h2 { margin-block-end: var(--example-gap); }
+.demo.example-layout .demo-settings-grid { gap: var(--example-gap) calc(var(--example-gap) * 2); }
+.demo-embed.example-layout .demo-settings { margin-block-start: var(--example-gap); padding-block: var(--example-gap); }
+.example-switch { justify-self: start; margin-block-end: var(--example-gap); }
+.demo-embed > .example-switch { margin-block-start: var(--example-gap); margin-inline-start: var(--example-inset); }
 .example-switch .label-switch {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding-inline: .8rem;
   text-decoration: none;
 }
 .example-switch .label-switch[aria-current="page"] {
@@ -16,4 +26,3 @@
   background: var(--demo-accent);
   border-color: var(--demo-accent);
 }
-.example-switch .label-switch:focus-visible { outline: 2px solid var(--demo-accent); }

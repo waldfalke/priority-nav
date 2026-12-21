@@ -1,6 +1,17 @@
 import { useEffect, type RefObject } from "react"
 import "./example-switch.css"
 
+export function ExampleHeader() {
+  return <>
+    <header className="masthead">
+      <a className="masthead-name" href="./">Priority Nav</a>
+      <a href="https://github.com/waldfalke/priority-nav">GitHub <span aria-hidden="true">↗</span></a>
+    </header>
+    <h1>One row.<br />Room for all of it.</h1>
+    <p className="intro">Adaptive navigation that keeps the most important links within reach.</p>
+  </>
+}
+
 export function ExampleSwitch({ active, embed }: { active: "demo" | "states"; embed: boolean }) {
   const demo = embed ? "./?embed=combined" : "./"
   const states = embed ? "./?embed=combined&view=states" : "./?view=states"

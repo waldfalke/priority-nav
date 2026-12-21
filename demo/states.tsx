@@ -9,11 +9,10 @@ import { rtl, states, themes, type StandState, type Theme } from "./states-data"
 import "./demo.css"
 import "./shadcn-theme.css"
 import "./states.css"
-import { ExampleSwitch, useEmbedHeight } from "./example-switch"
+import { ExampleHeader, ExampleSwitch, useEmbedHeight } from "./example-switch"
 import { StatePicker } from "./state-picker"
 
 const compact = new Set(["overview", "projects", "inbox"])
-const repo = "https://github.com/waldfalke/priority-nav"
 
 function itemsFor(state: StandState): PriorityNavItem[] {
   return destinations.map((destination, index): PriorityNavItem => ({
@@ -59,34 +58,50 @@ function Specimen({ state, theme }: { state: StandState; theme: Theme }) {
   </div>
 }
 
-function Cell({ state, theme }: { state: StandState; theme: Theme }) {
+function Cell({ state, theme, overflowHint }: { state: StandState; theme: Theme; overflowHint?: string }) {
   const width = state.window?.width ?? state.box
   const size = state.window ? `${width} × ${state.window.height} window` : `${width} px`
-  const viewport = useRef<HTMLDivElement>(null)
-  const [overflow, setOverflow] = useState(false)
-  const hint = useId()
-  useLayoutEffect(() => {
-    const node = viewport.current!
-    const measure = () => setOverflow(width > node.clientWidth)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [width])
 
   return <figure className={`stand-cell ${themeClass(theme)}`} data-scheme={theme.scheme} data-cell={`${state.id}/${theme.id}`}>
     <figcaption className="stand-tag"><span>{theme.title}</span><span>{size}</span></figcaption>
-    <div ref={viewport} className="stand-viewport" data-overflow={overflow ? "" : undefined}
-      tabIndex={overflow ? 0 : undefined} role={overflow ? "region" : undefined}
-      aria-label={overflow ? `${state.title}, ${theme.title} preview` : undefined}
-      aria-describedby={overflow ? hint : undefined}>
+    <div className="stand-viewport" data-overflow={overflowHint ? "" : undefined}
+      tabIndex={overflowHint ? 0 : undefined} role={overflowHint ? "region" : undefined}
+      aria-label={overflowHint ? `${state.title}, ${theme.title} preview` : undefined}
+      aria-describedby={overflowHint}>
       {state.window
         ? <iframe className="stand-window" src={`./states.html?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
             style={{ inlineSize: width, blockSize: state.window.height }} />
         : <Specimen state={state} theme={theme} />}
     </div>
-    {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
   </figure>
+}
+
+function StateExamples({ state }: { state: StandState }) {
+  const plate = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState(false)
+  const hint = useId()
+  const width = state.window?.width ?? state.box
+  useLayoutEffect(() => {
+    const node = plate.current!
+    const viewports = Array.from(node.querySelectorAll(".stand-viewport"))
+    const measure = () => setOverflow(viewports.some(viewport => viewport.clientWidth < width))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [width])
+  const token = 'aria-current="page"'
+  const [before, after] = state.caption.split(token)
+  return <section className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
+    <header>
+      <h2 id={`${state.id}-title`}>{state.title}</h2>
+      <p>{before}{after !== undefined && <><code>{token}</code>{after}</>}</p>
+      {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
+    </header>
+    <div className="stand-plate" ref={plate} style={{ "--stand-specimen-width": `${width}px` } as CSSProperties}>
+      {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} overflowHint={overflow ? hint : undefined} />)}
+    </div>
+  </section>
 }
 
 function Sheet() {
@@ -101,37 +116,20 @@ function Sheet() {
       setMirrored(count)
     })
   }, [])
-  return <main ref={stand} className={embed ? "stand stand-embed" : "stand"}>
-    {!embed && <>
-    <header className="stand-masthead">
-      <a className="stand-name" href="./">Priority Nav</a>
-      <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
-    </header>
-    <h1>Every state,<br />every theme.</h1>
-    <p className="stand-intro">Each specimen is a box of fixed width, and the navigation fits itself into it. Light is on the
-      left, dark on the right. The upper pair wears a shadcn theme (v4, neutral); the lower pair wears none, so the
-      component falls back to the system colours of the page.</p>
-    </>}
+  return <main ref={stand} className={embed ? "demo demo-embed stand stand-embed example-layout" : "demo stand example-layout"}>
+    {!embed && <ExampleHeader />}
     <ExampleSwitch active="states" embed={embed} />
-    {embed && <StatePicker selected={selected} onSelect={setSelected} />}
-    {states.map((state, index) => {
-      if (embed && selected !== index) return null
-      const token = 'aria-current="page"'
-      const [before, after] = state.caption.split(token)
-      return <section key={state.id} className={embed ? "stand-state instrument test-bed" : "stand-state"}
-        id={state.id} aria-labelledby={`${state.id}-title`}>
-        <header>
-          {!embed && <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>}
-          <h2 id={`${state.id}-title`}>{state.title}</h2>
-          <p>{before}{after !== undefined && <><code>{token}</code>{after}</>}</p>
-        </header>
-        <div className="stand-plate" style={embed ? {
-          "--stand-specimen-width": `${state.window?.width ?? state.box}px`,
-        } as CSSProperties : undefined}>
-          {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} />)}
-        </div>
-      </section>
-    })}
+    <section className="instrument" aria-label="State examples">
+      <div className="ruler-track" aria-hidden="true" />
+      {embed && <StatePicker selected={selected} onSelect={setSelected} />}
+      <div className="test-bed stand-examples">
+        {!embed && <header className="stand-guide">
+          <h2>Every state, every theme</h2>
+          <p>Each navigation fits a box of fixed width. Every state is shown in light and dark, with and without the shadcn theme.</p>
+        </header>}
+        {states.map((state, index) => (!embed || selected === index) && <StateExamples key={state.id} state={state} />)}
+      </div>
+    </section>
     {!embed && <footer className="stand-footer">
       <p>Hover, keyboard focus and press are shown by mirroring the component's own state rules onto the marked
         control{mirrored === null ? "" : ` (${mirrored} rules mirrored)`}; every control still answers the pointer and

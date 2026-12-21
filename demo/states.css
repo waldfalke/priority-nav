@@ -1,28 +1,26 @@
 /* Each specimen provides its own theme. The surrounding demo uses the shared chrome. */
-.stand { max-inline-size: 90rem; margin-inline: auto; padding: 1.6rem clamp(1rem, 3vw, 2.5rem) 3rem; }
-.stand-embed { display: flow-root; padding: .16rem; }
-.stand-controls { padding: .65rem; margin-block-end: .5rem; }
-.stand-controls h2 { margin: 0 0 .45rem; font-size: .92rem; }
-.stand-embed .stand-state { padding: .65rem .25rem .25rem; }
-.stand-embed .stand-state > header { display: block; padding-inline: .4rem; }
-.stand-embed .stand-plate {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--stand-specimen-width) + 2rem + 2px)), 1fr));
+.stand-controls.instrument-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-block-start: 0;
+  border-block-end: 1px solid var(--rule);
 }
-.stand-masthead { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; padding-block: .3rem .85rem; border-block-end: 1px solid var(--rule); font-size: .9rem; }
-.stand-name { font-weight: 700; text-decoration: none; }
-.stand h1 { margin: clamp(2rem, 5vw, 3.6rem) 0 .65rem; font-size: clamp(2.6rem, 6vw, 5rem); line-height: .9; letter-spacing: -.06em; font-weight: 700; }
-.stand-intro { max-inline-size: 64ch; margin: 1.2rem 0 2.4rem; color: var(--subtle); font-size: clamp(1rem, 1.5vw, 1.15rem); }
+.stand-controls h2 { margin: 0; font-size: .93rem; }
+.stand .stand-examples { min-block-size: 0; display: grid; gap: calc(var(--example-gap) * 2); }
+.stand-guide h2, .stand-state h2 { margin: 0; font-size: 1.15rem; }
+.stand-guide p, .stand-state > header p { max-inline-size: 64ch; margin: .25rem 0 0; color: var(--subtle); font-size: .92rem; }
 
-.stand-state { padding-block: 1.5rem 1.8rem; border-block-start: 1px solid var(--rule); }
-.stand-state > header { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: .3rem; margin-block-end: 1rem; }
-.stand-number { padding-block-start: .3rem; color: var(--subtle); font: .78rem "Space Mono", monospace; }
+.stand-state { min-inline-size: 0; }
+.stand-state > header { margin-block-end: var(--example-gap); }
 .stand-state code { white-space: nowrap; }
-.stand-state h2 { margin: 0; font-size: 1.15rem; }
-.stand-state > header p { grid-column: 2; max-inline-size: 72ch; margin: .3rem 0 0; color: var(--subtle); font-size: .92rem; }
+.stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
 
-/* Two by two: light | dark, shadcn above, no theme below. */
-.stand-plate { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-@media (max-width: 75rem) { .stand-plate { grid-template-columns: minmax(0, 1fr); } }
+.stand-plate {
+  --stand-cell-inset: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(var(--stand-specimen-width) + var(--stand-cell-inset) * 2 + 2px))), 1fr));
+  gap: var(--example-gap);
+}
 
 .stand-theme { color: var(--foreground, CanvasText); background: var(--background, Canvas); }
 .stand-theme[data-scheme="light"] { color-scheme: light; }
@@ -32,9 +30,9 @@
   display: grid;
   justify-items: start;
   align-content: start;
-  gap: .75rem;
+  gap: var(--example-gap);
   margin: 0;
-  padding: .7rem 1rem 1.7rem;
+  padding: var(--example-gap) var(--stand-cell-inset);
   min-inline-size: 0;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
@@ -68,17 +66,21 @@
   color: color-mix(in srgb, currentColor 78%, transparent);
 }
 .stand-window { display: block; border: 0; border-radius: .4rem; background: transparent; }
+@media (max-width: 17.5rem) {
+  .stand-embed .stand-plate { margin-inline: calc(-1 * var(--example-inset)); }
+  .stand-embed .stand-cell { border-inline: 0; border-radius: 0; padding-inline: 0; }
+  .stand-embed .stand-tag { padding-inline: var(--example-inset); }
+}
 
-.stand-footer { padding-block-start: 1.2rem; border-block-start: 1px solid var(--rule); color: var(--subtle); font-size: .88rem; }
+.stand-footer { margin-block-start: calc(var(--example-gap) * 2); color: var(--subtle); font-size: .88rem; }
 .stand-footer p { max-inline-size: 72ch; margin: 0; }
 
 /* A specimen alone in its window. */
 .stand-solo, .stand-solo body { min-block-size: 100%; }
 .stand-solo-main { padding: 1rem; }
-.state-picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .45rem; }
+.state-picker { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .45rem; }
 .state-picker-toggle { white-space: nowrap; }
 .state-picker-toggle[aria-expanded=true] { border-color: var(--demo-accent); }
-.state-picker .label-switch, .state-list .label-switch { min-block-size: 44px; }
 .state-pills {
   --state-edge-fade: 28px;
   --state-start-mask: black;
@@ -106,12 +108,36 @@
   overflow-wrap: anywhere;
 }
 .state-list:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: calc(100% + .35rem);
+  inset-inline-start: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: .35rem;
-  margin-block-start: .55rem;
-  padding: .5rem;
+  inline-size: min(100%, 15rem);
+  max-block-size: min(31rem, 70vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  padding: .25rem;
+  background: var(--instrument);
   border: 1px solid var(--rule);
-  border-radius: .65rem;
+  border-radius: .5rem;
+  box-shadow: 0 .35rem 1rem #17193d25;
 }
-.state-list .label-switch { text-align: start; }
+.state-list .label-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  border-color: transparent;
+  text-align: start;
+}
+.state-list .label-switch[aria-pressed=true] {
+  color: var(--demo-accent);
+  background: #e4e6ff;
+}
+.state-list .label-switch:hover { background: #f0f0ff; }
+.state-list .label-switch:focus-visible {
+  outline-offset: -2px;
+}

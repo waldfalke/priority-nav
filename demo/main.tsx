@@ -7,7 +7,7 @@ import { badgeSlots } from "./design-system-slots"
 import { destinations, icon } from "./destinations"
 import { Workbench } from "./workbench"
 import "./demo.css"
-import { ExampleSwitch, useEmbedHeight } from "./example-switch"
+import { ExampleHeader, ExampleSwitch, useEmbedHeight } from "./example-switch"
 
 const minWidth = 110
 const maxWidth = 850
@@ -75,15 +75,8 @@ function App() {
     setLibraryAccess(!libraryAccess)
   }
 
-  return <main ref={demo} className={embed ? "demo demo-embed" : "demo"}>
-    {!embed && <>
-      <header className="masthead">
-        <a className="masthead-name" href="./">Priority Nav</a>
-        <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
-      </header>
-      <h1>One row.<br />Room for all of it.</h1>
-      <p className="intro">Adaptive navigation that keeps the most important links within reach.</p>
-    </>}
+  return <main ref={demo} className={["demo", embed && "demo-embed", (!embed || combined) && "example-layout"].filter(Boolean).join(" ")}>
+    {!embed && <ExampleHeader />}
     {(!embed || combined) && <ExampleSwitch active="demo" embed={embed} />}
     <section className="instrument" aria-label="Interactive example">
       <div className="ruler-track" aria-hidden="true" />

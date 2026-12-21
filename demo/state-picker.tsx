@@ -7,6 +7,7 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
   const menuId = useId()
   const row = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [edges, setEdges] = useState({ start: false, end: false })
 
@@ -38,18 +39,31 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
     }
   }, [])
 
-  function choose(index: number, fromMenu: boolean) {
+  useEffect(() => {
+    if (!open) return
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !menu.current?.contains(event.target) && !toggle.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener("pointerdown", dismissOutside)
+    document.addEventListener("focusin", dismissOutside)
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside)
+      document.removeEventListener("focusin", dismissOutside)
+    }
+  }, [open])
+
+  function choose(index: number) {
     onSelect(index)
     const track = row.current!
     const pill = track.querySelector<HTMLButtonElement>(`[data-state-index="${index}"]`)!
-    if (fromMenu) setOpen(false)
+    setOpen(false)
     pill.focus({ preventScroll: true })
     const bounds = track.getBoundingClientRect()
     const active = pill.getBoundingClientRect()
     track.scrollLeft += (active.left + active.right - bounds.left - bounds.right) / 2
   }
 
-  return <section className="instrument stand-controls" aria-labelledby={title} onKeyDown={event => {
+  return <section className="instrument-controls stand-controls" aria-labelledby={title} onKeyDown={event => {
     if (event.key === "Escape" && open) {
       event.preventDefault()
       setOpen(false)
@@ -65,18 +79,20 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
         }}>
         All <span aria-hidden="true">▾</span>
       </button>
+      <div ref={menu} id={menuId} className="state-list" role="group" aria-label="State list" hidden={!open}>
+        {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
+          aria-pressed={selected === index} {...touchPressHandlers}
+          onClick={() => choose(index)}>
+          <span>{state.title}</span>{selected === index && <span aria-hidden="true">✓</span>}
+        </button>)}
+      </div>
       <div className="state-pills" data-edge-start={edges.start} data-edge-end={edges.end}>
         <div className="state-pill-track" ref={row} role="group" aria-labelledby={title}>
           {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
             data-state-index={index} aria-pressed={selected === index} {...touchPressHandlers}
-            onClick={() => choose(index, false)}>{state.title}</button>)}
+            onClick={() => choose(index)}>{state.title}</button>)}
         </div>
       </div>
-    </div>
-    <div id={menuId} className="state-list" role="group" aria-label="State list" hidden={!open}>
-      {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
-        aria-pressed={selected === index} {...touchPressHandlers}
-        onClick={() => choose(index, true)}>{state.title}</button>)}
     </div>
   </section>
 }
