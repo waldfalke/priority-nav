@@ -48,7 +48,11 @@ export const rtl = {
   } as Readonly<Record<string, string>>,
 }
 
-// Box widths are drafts until the first measured run; the spec checks each state's claim, so a wrong width shows red.
+// Box widths come from the bands the probes give (measured in Chrome 159 only, DM Sans, 21.12.2026), each set with
+// margin on both sides, meant to hold for Firefox and WebKit text widths too; those engines are not run yet. Every link
+// fits in the row from 466 px (527 px with the badge state's badges, 444 px right to left); from 466 px to 524 px
+// exactly Overview, Projects and Inbox are icons only, the narrowest band; below the width of an icon, the gap and More
+// (about 130 px, by arithmetic) every link is in Menu.
 export const states: readonly StandState[] = [
   {
     id: "current", title: "Current page", box: 600,
@@ -71,7 +75,7 @@ export const states: readonly StandState[] = [
     caption: "A count or a short word in the default badge (--pn-badge-bg, --pn-badge-fg). The badge is part of the item's width.",
   },
   {
-    id: "icon-only", title: "Icon only", box: 440,
+    id: "icon-only", title: "Icon only", box: 495,
     caption: "Overview, Projects and Inbox give up their labels before anything moves to More. Each becomes a square control; its name stays for assistive technology, and Inbox keeps its count in the corner.",
   },
   {
@@ -91,7 +95,7 @@ export const states: readonly StandState[] = [
     caption: "Arabic labels with dir=\"rtl\": priority runs from the right, and More sits at the left end of the row.",
   },
   {
-    id: "long-labels", title: "Long labels", box: 200, long: true, window: { width: 240, height: 600 },
+    id: "long-labels", title: "Long labels", box: 110, long: true, window: { width: 240, height: 600 },
     caption: "Long labels in a 240 px window: the row gives way to Menu, and in the panel each label wraps with its icon on the first line.",
   },
 ]

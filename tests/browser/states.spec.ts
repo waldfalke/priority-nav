@@ -117,8 +117,9 @@ function captionProblems(readings: Reading[]): string[] {
   const byCell = new Map(readings.map(reading => [reading.cell, reading]))
   const problems: string[] = []
   const say = (reading: Reading, problem: string) => problems.push(`${reading.cell}: ${problem}`)
-  const allFull = (r: Reading) => {
-    if (r.links.length !== ids.length || r.links.some(link => link.mode !== "full")) say(r, "not every link in the row with its label")
+  // Every link in the row and no More. A caption that does not name labels does not demand them.
+  const allInRow = (r: Reading) => {
+    if (r.links.length !== ids.length) say(r, "not every link in the row")
     if (r.trigger) say(r, "a menu button where every link should fit")
   }
   const forcedOn = (r: Reading, target: string, state: string) => {
@@ -126,12 +127,12 @@ function captionProblems(readings: Reading[]): string[] {
     if (marked !== state) say(r, `${target} is not shown in ${state}`)
   }
   const shows: Record<StateId, (r: Reading, theme: string) => void> = {
-    current: r => { allFull(r); if (!r.links.find(link => link.id === "overview")?.current) say(r, "Overview is not the current page") },
-    hover: r => { allFull(r); forcedOn(r, "settings", "hover") },
-    focus: r => { allFull(r); forcedOn(r, "projects", "focus-visible") },
+    current: r => { allInRow(r); if (!r.links.find(link => link.id === "overview")?.current) say(r, "Overview is not the current page") },
+    hover: r => { allInRow(r); forcedOn(r, "settings", "hover") },
+    focus: r => { allInRow(r); forcedOn(r, "projects", "focus-visible") },
     pressed: r => { if (r.trigger?.label !== "More") say(r, "no More button"); forcedOn(r, "more", "active") },
     badge: r => {
-      allFull(r)
+      allInRow(r)
       const badges = Object.fromEntries(r.links.map(link => [link.id, link.badge]))
       if (badges.analytics !== "128" || badges.library !== "New" || badges.inbox !== "3") say(r, `badges read ${JSON.stringify(badges)}`)
     },
@@ -190,9 +191,18 @@ test("each specimen shows the state its caption names", async ({ page }) => {
 
   // Plant: give one specimen room for every link. Its caption says the links overflow into More.
   const box = page.locator('[data-cell="overflow/shadcn-light"] .stand-box')
+  const inlineSize = await box.evaluate(node => node.style.inlineSize)
   await box.evaluate(node => { node.style.inlineSize = "900px" })
   await expect.poll(async () => captionProblems(await readAll(page))).toContain("overflow/shadcn-light: no More button")
-  await box.evaluate(node => { node.style.inlineSize = "" })
+  await box.evaluate((node, size) => { node.style.inlineSize = size }, inlineSize)
+  await expect.poll(async () => captionProblems(await readAll(page))).toEqual([])
+
+  // Plant: squeeze a specimen whose caption keeps every link in the row.
+  const current = page.locator('[data-cell="current/shadcn-light"] .stand-box')
+  const currentSize = await current.evaluate(node => node.style.inlineSize)
+  await current.evaluate(node => { node.style.inlineSize = "300px" })
+  await expect.poll(async () => captionProblems(await readAll(page))).toContain("current/shadcn-light: not every link in the row")
+  await current.evaluate((node, size) => { node.style.inlineSize = size }, currentSize)
   await expect.poll(async () => captionProblems(await readAll(page))).toEqual([])
 })
 
@@ -280,7 +290,9 @@ function fitProblems(readings: Reading[]): string[] {
       for (const link of reading.links) {
         if (!near(link.width, link.probe, 0.1)) problems.push(`${reading.cell}: ${link.id} is ${link.width} px, its probe ${link.probe} px`)
       }
-      if (reading.trigger && !near(reading.trigger.width, reading.trigger.probe, 0.1)) {
+      // The component measures More only: with no link in the row, Menu's width decides nothing. Its sameness across the
+      // themes is in the shape above.
+      if (reading.trigger && reading.links.length && !near(reading.trigger.width, reading.trigger.probe, 0.1)) {
         problems.push(`${reading.cell}: the menu button is ${reading.trigger.width} px, its probe ${reading.trigger.probe} px`)
       }
     }
@@ -301,6 +313,12 @@ test("a theme or a state changes paint, never the fit", async ({ page }) => {
   const padding = await page.addStyleTag({ content: '[data-stand-force~="hover"] { padding-inline: 2em !important; }' })
   await expect.poll(async () => (await fitProblems(await readAll(page))).some(problem => /^hover\/.+: settings is .+ its probe/.test(problem))).toBe(true)
   await padding.evaluate(node => node.parentNode?.removeChild(node))
+  await expect.poll(async () => fitProblems(await readAll(page))).toEqual([])
+
+  // Plant 3: More beside links grows past its probe. The menu button is still held to the probe while links remain.
+  const more = await page.addStyleTag({ content: '[data-cell="overflow/shadcn-light"] .pn-row .pn-trigger { padding-inline: 2em !important; }' })
+  await expect.poll(async () => (await fitProblems(await readAll(page))).some(problem => /^overflow\/shadcn-light: the menu button is .+ its probe/.test(problem))).toBe(true)
+  await more.evaluate(node => node.parentNode?.removeChild(node))
   await expect.poll(async () => fitProblems(await readAll(page))).toEqual([])
 })
 
