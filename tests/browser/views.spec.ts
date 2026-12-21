@@ -117,17 +117,21 @@ test("every state is reachable at 320px and wide specimens expose a scrollable v
 })
 
 test("the separate embeds show the demo and one example of every state", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/?embed=demo")
   await expect(page.getByRole("slider", { name: "Navigation width" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Comparison settings" })).toBeVisible()
   await expect(page.getByRole("navigation", { name: "Priority Nav examples" })).toHaveCount(0)
 
   await page.goto("/?embed=states")
+  await expect(page.getByRole("heading", { name: "Navigation states", level: 1 })).toHaveCSS("font-size", "20px")
   await expect(page.locator(".stand-state")).toHaveCount(states.length)
   await expect(page.locator(".stand-cell")).toHaveCount(states.length)
   await expect(page.locator('.stand-cell[data-scheme="light"]')).toHaveCount(states.length)
   await expect(page.getByRole("button", { name: "All states" })).toHaveCount(0)
   await expect(page.getByRole("navigation", { name: "Priority Nav examples" })).toHaveCount(0)
+  await expect(page.locator(".stand-state h2").first()).toHaveCSS("font-size", "16px")
+  await expect(page.locator(".stand-overflow-hint").first()).toHaveCSS("font-size", "12px")
 })
 
 test("the legacy embed keeps the original demo without the view controls", async ({ page }) => {

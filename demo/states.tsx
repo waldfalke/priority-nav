@@ -130,10 +130,12 @@ function StateExamples({ state, gallery }: { state: StandState; gallery: boolean
 }
 
 function Sheet() {
-  const mode = new URLSearchParams(location.search).get("embed")
+  const query = new URLSearchParams(location.search)
+  const mode = query.get("embed")
   const gallery = mode === "states"
   const combined = mode === "combined"
   const embed = combined || gallery
+  const russianTitle = query.get("lang") === "ru"
   const stand = useRef<HTMLElement>(null)
   useEmbedHeight(stand, embed)
   const [selected, setSelected] = useState(0)
@@ -147,7 +149,13 @@ function Sheet() {
   return <main ref={stand} className={embed ? "demo demo-embed stand stand-embed example-layout" : "demo stand example-layout"}>
     {!embed && <ExampleHeader />}
     {!gallery && <ExampleSwitch active="states" embed={embed} />}
-    <section className="instrument" aria-label="State examples">
+    <section className="instrument" aria-label={gallery ? undefined : "State examples"}
+      aria-labelledby={gallery ? "stand-gallery-title" : undefined}>
+      {gallery && <header className="instrument-controls">
+        <h1 className="stand-gallery-title" id="stand-gallery-title" lang={russianTitle ? "ru" : undefined}>
+          {russianTitle ? "Состояния навигации" : "Navigation states"}
+        </h1>
+      </header>}
       {combined && <StatePicker selected={selected} onSelect={setSelected} />}
       <div className={gallery ? "test-bed stand-examples stand-examples--gallery" : "test-bed stand-examples"}>
         {!embed && <header className="stand-guide">

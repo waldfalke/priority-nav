@@ -8,7 +8,9 @@
 .stand-state > header { margin-block-end: var(--example-gap); }
 .stand-state code { font: var(--example-small) "Space Mono", monospace; white-space: nowrap; }
 .stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
+.stand-gallery-title { margin: 0; font-size: var(--example-title); line-height: 24px; letter-spacing: normal; }
 .stand .stand-examples--gallery { gap: 32px; }
+.stand-examples--gallery .stand-state h2 { font-size: 1rem; line-height: 20px; }
 .stand-examples--gallery .stand-state + .stand-state { padding-block-start: 0; border-block-start: 0; }
 
 .stand-plate {
@@ -56,10 +58,9 @@
   outline-offset: -1px;
 }
 .stand-viewport:focus-visible { outline: 2px solid currentColor; }
-.stand-overflow-hint {
-  margin: 0;
-  font-size: .75rem;
-  color: color-mix(in srgb, currentColor 78%, transparent);
+.stand-state > header .stand-overflow-hint {
+  font-size: var(--example-small);
+  color: var(--subtle);
 }
 .stand-window { display: block; border: 0; background: transparent; }
 @media (max-width: 17.5rem) {
