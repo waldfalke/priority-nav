@@ -8,6 +8,8 @@
 .stand-state > header { margin-block-end: var(--example-gap); }
 .stand-state code { font: var(--example-small) "Space Mono", monospace; white-space: nowrap; }
 .stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
+.stand .stand-examples--gallery { gap: 32px; }
+.stand-examples--gallery .stand-state + .stand-state { padding-block-start: 0; border-block-start: 0; }
 
 .stand-plate {
   --stand-cell-inset: 16px;

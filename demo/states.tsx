@@ -149,7 +149,7 @@ function Sheet() {
     {!gallery && <ExampleSwitch active="states" embed={embed} />}
     <section className="instrument" aria-label="State examples">
       {combined && <StatePicker selected={selected} onSelect={setSelected} />}
-      <div className="test-bed stand-examples">
+      <div className={gallery ? "test-bed stand-examples stand-examples--gallery" : "test-bed stand-examples"}>
         {!embed && <header className="stand-guide">
           <h2>Every state, every theme</h2>
           <p>Each navigation fits a box of fixed width. Every state is shown in light and dark, with and without the shadcn theme.</p>
