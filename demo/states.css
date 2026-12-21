@@ -9,9 +9,60 @@
 .stand-state code { font: var(--example-small) "Space Mono", monospace; white-space: nowrap; }
 .stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
 .stand-gallery-title { margin: 0; font-size: var(--example-title); line-height: 24px; letter-spacing: normal; }
-.stand .stand-examples--gallery { gap: 32px; }
-.stand-examples--gallery .stand-state h2 { font-size: 1rem; line-height: 20px; }
-.stand-examples--gallery .stand-state + .stand-state { padding-block-start: 0; border-block-start: 0; }
+.stand-atlas { display: grid; gap: calc(var(--example-inset) + 12px); }
+.atlas-group { display: grid; gap: var(--example-gap); min-inline-size: 0; }
+.atlas-group > h2 { margin: 0; font-size: 1rem; line-height: 20px; }
+.atlas-controls, .atlas-panel {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: var(--example-control-radius);
+}
+.atlas-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+  gap: 8px 0;
+  padding: 12px 4px;
+}
+.atlas-controls figure {
+  display: grid;
+  grid-template-rows: minmax(20px, auto) auto;
+  justify-items: center;
+  align-items: end;
+  gap: 4px;
+  min-inline-size: 0;
+  margin: 0;
+}
+.atlas-controls figcaption {
+  max-inline-size: 100%;
+  padding-inline: 4px;
+  color: var(--subtle);
+  font-size: var(--example-small);
+  line-height: 16px;
+  text-align: center;
+}
+.atlas-controls .pn-root { pointer-events: none; }
+.atlas-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - 24px) / 2)), 1fr));
+  gap: 24px;
+}
+.atlas-example {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.atlas-example h3 { margin: 0; font-size: 1rem; line-height: 20px; }
+.atlas-example p { margin: 4px 0 0; color: var(--subtle); font-size: var(--example-text); }
+.atlas-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  inline-size: min(100%, calc(var(--atlas-row-width, 240px) + 18px));
+  min-inline-size: 0;
+  padding: 8px;
+}
+.atlas-window { inline-size: min(100%, 240px); }
 
 .stand-plate {
   --stand-cell-inset: 16px;
@@ -53,8 +104,6 @@
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
 }
-.stand-examples--gallery .stand-viewport { scrollbar-width: none; }
-.stand-examples--gallery .stand-viewport::-webkit-scrollbar { display: none; }
 .stand-viewport[data-overflow] {
   outline: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   outline-offset: -1px;
@@ -77,6 +126,8 @@
 /* A specimen alone in its window. */
 .stand-solo, .stand-solo body { min-block-size: 100%; }
 .stand-solo-main { padding: 1rem; }
+.stand-solo-main.atlas-solo { padding: 0; }
+.atlas-solo .pn-root { --pn-panel-max-block-size: 100vh; }
 .state-picker { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
 .state-picker-toggle { white-space: nowrap; }
 .state-picker-toggle[aria-expanded=true] { border-color: var(--demo-accent); }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { createRoot } from "react-dom/client"
 import { PriorityNav, type PriorityNavItem } from "../registry/priority-nav"
+import { DisclosureContent, ItemContent } from "../registry/priority-nav-parts"
 import "@fontsource-variable/dm-sans"
 import "@fontsource/space-mono/latin-400.css"
 import { destinations, icon } from "./destinations"
@@ -48,48 +49,29 @@ function useForcedState(host: RefObject<HTMLElement | null>, force: StandState["
   }, [host, force])
 }
 
-function Specimen({ state, theme }: { state: StandState; theme: Theme }) {
+function Specimen({ state, theme, fitWidth }: { state: StandState; theme: Theme; fitWidth?: number }) {
   const host = useRef<HTMLDivElement>(null)
-  const items = useMemo(() => itemsFor(state), [state])
+  const items = useMemo(() => {
+    const all = itemsFor(state)
+    if (fitWidth && state.id === "icon-only") return all.filter(item => compact.has(item.id))
+    return all
+  }, [state, fitWidth])
   useForcedState(host, state.force)
-  return <div ref={host} className="stand-box" style={{ inlineSize: state.box }} lang={state.rtl ? "ar" : undefined}>
+  return <div ref={host} className="stand-box"
+    style={fitWidth ? { inlineSize: fitWidth, maxInlineSize: "100%" } : { inlineSize: state.box }}
+    lang={state.rtl ? "ar" : undefined}>
     <PriorityNav label={`${state.rtl ? rtl.label : "Workspace"}, ${state.title}, ${theme.title}`} items={items}
       dir={state.rtl ? "rtl" : undefined} moreLabel={state.rtl ? rtl.more : undefined} menuLabel={state.rtl ? rtl.menu : undefined} />
   </div>
 }
 
-function Cell({ state, theme, overflowHint, gallery }: { state: StandState; theme: Theme; overflowHint?: string; gallery: boolean }) {
+function Cell({ state, theme, overflowHint }: { state: StandState; theme: Theme; overflowHint?: string }) {
   const width = state.window?.width ?? state.box
   const size = state.window ? `${width} × ${state.window.height} window` : `${width} px`
-  const viewport = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!gallery) return
-    const target = state.force?.target ?? state.previewTarget
-    if (!target) return
-    const node = viewport.current!
-    let active = true
-    let frame = 0
-    void document.fonts.ready.then(() => {
-      if (!active) return
-      frame = requestAnimationFrame(() => {
-        const control = forceTarget(node, target)
-        if (!control) return
-        const view = node.getBoundingClientRect()
-        const item = control.getBoundingClientRect()
-        if (item.left < view.left || item.right > view.right) {
-          node.scrollLeft += (item.left + item.right - view.left - view.right) / 2
-        }
-      })
-    })
-    return () => {
-      active = false
-      cancelAnimationFrame(frame)
-    }
-  }, [gallery, state])
 
   return <figure className={`stand-cell ${themeClass(theme)}`} data-scheme={theme.scheme} data-cell={`${state.id}/${theme.id}`}>
-    <figcaption className="stand-tag">{!gallery && <span>{theme.title}</span>}<span>{size}</span></figcaption>
-    <div ref={viewport} className="stand-viewport" data-overflow={overflowHint ? "" : undefined}
+    <figcaption className="stand-tag"><span>{theme.title}</span><span>{size}</span></figcaption>
+    <div className="stand-viewport" data-overflow={overflowHint ? "" : undefined}
       tabIndex={overflowHint ? 0 : undefined} role={overflowHint ? "region" : undefined}
       aria-label={overflowHint ? `${state.title}, ${theme.title} preview` : undefined}
       aria-describedby={overflowHint}>
@@ -101,7 +83,7 @@ function Cell({ state, theme, overflowHint, gallery }: { state: StandState; them
   </figure>
 }
 
-function StateExamples({ state, gallery }: { state: StandState; gallery: boolean }) {
+function StateExamples({ state }: { state: StandState }) {
   const plate = useRef<HTMLDivElement>(null)
   const [overflow, setOverflow] = useState(false)
   const hint = useId()
@@ -123,10 +105,71 @@ function StateExamples({ state, gallery }: { state: StandState; gallery: boolean
       {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
     </header>
     <div className="stand-plate" ref={plate} style={{ "--stand-specimen-width": `${width}px` } as CSSProperties}>
-      {(gallery ? themes.slice(0, 1) : themes).map(theme => <Cell key={theme.id} state={state} theme={theme}
-        overflowHint={overflow ? hint : undefined} gallery={gallery} />)}
+      {themes.map(theme => <Cell key={theme.id} state={state} theme={theme}
+        overflowHint={overflow ? hint : undefined} />)}
     </div>
   </section>
+}
+
+const controlExamples = [
+  { id: "default", title: "Default", ru: "Обычное" },
+  { id: "current", title: "Current page", ru: "Текущий раздел" },
+  { id: "hover", title: "Hover", ru: "Наведение", force: "hover" },
+  { id: "focus", title: "Keyboard focus", ru: "Фокус", force: "focus-visible" },
+  { id: "badge", title: "Badge", ru: "Счётчик" },
+  { id: "pressed", title: "Pressed", ru: "Нажатие" },
+] as const
+
+const rowExamples = [
+  { id: "icon-only", title: "Только иконки", caption: "Подписи уступают место иконкам. Счётчик остаётся виден.", width: 172 },
+  { id: "overflow", title: "Пункты в More", caption: "То, что не поместилось, доступно в More. Точка отмечает уведомления.", width: 240 },
+  { id: "current-hidden", title: "Текущий раздел в More", caption: "Заливка More показывает, что текущий раздел находится в меню.", width: 240 },
+  { id: "rtl", title: "Справа налево", caption: "Первые пункты справа, More — у левого края.", width: 240 },
+  { id: "menu-open", title: "Весь список в Menu", caption: "На самой узкой панели Menu открывает все разделы.", height: 356 },
+  { id: "long-labels", title: "Длинные подписи", caption: "В меню подписи переносятся, а иконки стоят у первой строки.", height: 384 },
+] as const
+
+function StateAtlas({ russian }: { russian: boolean }) {
+  const theme = themes[0]
+  const inbox = itemsFor(states[0]).find(item => item.id === "inbox")!
+  const themeClasses = themeClass(theme)
+  return <div className="test-bed stand-atlas">
+    <section className="atlas-group" aria-labelledby="atlas-controls">
+      <h2 id="atlas-controls">{russian ? "Элементы навигации" : "Navigation controls"}</h2>
+      <div className={`atlas-controls ${themeClasses}`}>
+        {controlExamples.map(example => <figure key={example.id} data-atlas-example={example.id}>
+          <figcaption>{russian ? example.ru : example.title}</figcaption>
+          <div className="pn-root" aria-hidden="true">
+            {example.id === "pressed" ? <div className="pn-row"><div className="pn-disclosure">
+              <span className="pn-control pn-trigger" data-pn-pressed=""><DisclosureContent label="More" iconOnly={false} /></span>
+            </div></div> : <span className="pn-control pn-link" aria-current={example.id === "current" ? "page" : undefined}
+              data-stand-force={"force" in example ? example.force : undefined}>
+              <ItemContent item={example.id === "badge" ? inbox : { ...inbox, badge: undefined }} mode="full" />
+            </span>}
+          </div>
+        </figure>)}
+      </div>
+    </section>
+    <section className="atlas-group" aria-labelledby="atlas-rows">
+      <h2 id="atlas-rows">{russian ? "Панель и меню" : "Rows and menus"}</h2>
+      <div className="atlas-rows">
+        {rowExamples.map(example => {
+          const state = states.find(item => item.id === example.id)!
+          const title = russian ? example.title : state.title
+          return <section className="atlas-example" key={example.id} data-atlas-example={example.id}>
+            <header><h3>{title}</h3><p>{russian ? example.caption : state.caption}</p></header>
+            <div className={`atlas-panel ${themeClasses}`}
+              style={"width" in example ? { "--atlas-row-width": `${example.width}px` } as CSSProperties : undefined}>
+              {"height" in example
+                ? <iframe className="stand-window atlas-window" title={title} height={example.height}
+                    src={`./states.html?cell=${state.id}&theme=${theme.id}&atlas`} />
+                : <Specimen state={state} theme={theme} fitWidth={example.width} />}
+            </div>
+          </section>
+        })}
+      </div>
+    </section>
+  </div>
 }
 
 function Sheet() {
@@ -157,13 +200,13 @@ function Sheet() {
         </h1>
       </header>}
       {combined && <StatePicker selected={selected} onSelect={setSelected} />}
-      <div className={gallery ? "test-bed stand-examples stand-examples--gallery" : "test-bed stand-examples"}>
+      {gallery ? <StateAtlas russian={russianTitle} /> : <div className="test-bed stand-examples">
         {!embed && <header className="stand-guide">
           <h2>Every state, every theme</h2>
           <p>Each navigation fits a box of fixed width. Every state is shown in light and dark, with and without the shadcn theme.</p>
         </header>}
-        {states.map((state, index) => (!combined || selected === index) && <StateExamples key={state.id} state={state} gallery={gallery} />)}
-      </div>
+        {states.map((state, index) => (!combined || selected === index) && <StateExamples key={state.id} state={state} />)}
+      </div>}
     </section>
     {!embed && <footer className="stand-footer">
       <p>Hover, keyboard focus and press are shown by mirroring the component's own state rules onto the marked
@@ -175,7 +218,7 @@ function Sheet() {
 }
 
 // One specimen alone in its window, with its menu opened as a pointer would open it.
-function Solo({ state, theme }: { state: StandState; theme: Theme }) {
+function Solo({ state, theme, atlas }: { state: StandState; theme: Theme; atlas: boolean }) {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.className = `stand-solo ${themeClass(theme)}`
@@ -206,7 +249,7 @@ function Solo({ state, theme }: { state: StandState; theme: Theme }) {
     })
     return () => { cancelled = true }
   }, [])
-  return <main className="stand-solo-main" data-cell={`${state.id}/${theme.id}`}>
+  return <main className={atlas ? "stand-solo-main atlas-solo" : "stand-solo-main"} data-cell={`${state.id}/${theme.id}`}>
     <Specimen state={state} theme={theme} />
   </main>
 }
@@ -218,4 +261,6 @@ const query = new URLSearchParams(location.search)
 const soloState = states.find(state => state.id === query.get("cell"))
 const soloTheme = themes.find(theme => theme.id === query.get("theme"))
 
-createRoot(document.getElementById("root")!).render(soloState && soloTheme ? <Solo state={soloState} theme={soloTheme} /> : <Sheet />)
+createRoot(document.getElementById("root")!).render(
+  soloState && soloTheme ? <Solo state={soloState} theme={soloTheme} atlas={query.has("atlas")} /> : <Sheet />,
+)

@@ -125,13 +125,21 @@ test("the separate embeds show the demo and one example of every state", async (
 
   await page.goto("/?embed=states")
   await expect(page.getByRole("heading", { name: "Navigation states", level: 1 })).toHaveCSS("font-size", "20px")
-  await expect(page.locator(".stand-state")).toHaveCount(states.length)
-  await expect(page.locator(".stand-cell")).toHaveCount(states.length)
-  await expect(page.locator('.stand-cell[data-scheme="light"]')).toHaveCount(states.length)
+  await expect(page.locator("[data-atlas-example]")).toHaveCount(states.length + 1)
+  const examples = await page.locator("[data-atlas-example]").evaluateAll(nodes =>
+    nodes.map(node => (node as HTMLElement).dataset.atlasExample),
+  )
+  expect(examples.filter(id => id !== "default").sort()).toEqual(states.map(state => state.id).sort())
+  await expect(page.locator(".stand-viewport, .stand-overflow-hint")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "All states" })).toHaveCount(0)
   await expect(page.getByRole("navigation", { name: "Priority Nav examples" })).toHaveCount(0)
-  await expect(page.locator(".stand-state h2").first()).toHaveCSS("font-size", "16px")
-  await expect(page.locator(".stand-overflow-hint").first()).toHaveCSS("font-size", "12px")
+  await page.setViewportSize({ width: 320, height: 780 })
+  const controlBoxes = await page.locator(".atlas-controls figure").evaluateAll(figures =>
+    figures.map(figure => ({ top: figure.getBoundingClientRect().top, overflow: figure.scrollWidth > figure.clientWidth })),
+  )
+  expect(controlBoxes[0].top).toBe(controlBoxes[1].top)
+  expect(controlBoxes.some(box => box.overflow)).toBe(false)
+  await expect.poll(() => page.locator("html").evaluate(root => root.scrollWidth)).toBe(320)
 })
 
 test("the legacy embed keeps the original demo without the view controls", async ({ page }) => {
