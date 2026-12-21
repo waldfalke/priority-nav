@@ -153,7 +153,7 @@ function Sheet() {
       aria-labelledby={gallery ? "stand-gallery-title" : undefined}>
       {gallery && <header className="instrument-controls">
         <h1 className="stand-gallery-title" id="stand-gallery-title" lang={russianTitle ? "ru" : undefined}>
-          {russianTitle ? "Состояния навигации" : "Navigation states"}
+          {russianTitle ? "Атлас состояний" : "Navigation states"}
         </h1>
       </header>}
       {combined && <StatePicker selected={selected} onSelect={setSelected} />}

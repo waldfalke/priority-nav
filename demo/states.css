@@ -53,6 +53,8 @@
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
 }
+.stand-examples--gallery .stand-viewport { scrollbar-width: none; }
+.stand-examples--gallery .stand-viewport::-webkit-scrollbar { display: none; }
 .stand-viewport[data-overflow] {
   outline: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   outline-offset: -1px;
