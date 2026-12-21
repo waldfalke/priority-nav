@@ -57,6 +57,8 @@ a { color: inherit; text-underline-offset: .22em; }
   border-block-start: 0;
   pointer-events: none;
 }
+/* In a window the cell's heading names the size, and an open panel would cover the bracket all but its ends. */
+.stand-solo .stand-box::after { content: none; }
 .stand-window { display: block; border: 0; border-radius: .4rem; background: transparent; }
 
 .stand-footer { padding-block-start: 1.2rem; border-block-start: 1px solid #d4d4d8; color: #52525b; font-size: .88rem; }
