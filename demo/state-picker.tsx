@@ -42,10 +42,8 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
     onSelect(index)
     const track = row.current!
     const pill = track.querySelector<HTMLButtonElement>(`[data-state-index="${index}"]`)!
-    if (fromMenu) {
-      setOpen(false)
-      pill.focus({ preventScroll: true })
-    }
+    if (fromMenu) setOpen(false)
+    pill.focus({ preventScroll: true })
     const bounds = track.getBoundingClientRect()
     const active = pill.getBoundingClientRect()
     track.scrollLeft += (active.left + active.right - bounds.left - bounds.right) / 2

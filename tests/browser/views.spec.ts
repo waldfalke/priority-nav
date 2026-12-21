@@ -68,7 +68,11 @@ test("the narrow embed switches in place and tells its host the new height", asy
   const specimens = frame.locator(".stand-window")
   await expect(specimens).toHaveCount(themes.length)
   for (const specimen of await specimens.all()) {
-    await expect(specimen.contentFrame().locator("html")).toHaveAttribute("data-stand-ready", "")
+    // WebKit can pause rendering in an off-screen child frame.
+    await specimen.scrollIntoViewIfNeeded()
+    const sample = specimen.contentFrame()
+    await expect(sample.locator("html")).toHaveAttribute("data-stand-ready", "")
+    await expect(sample.getByRole("button", { name: "Menu", exact: true })).toHaveAttribute("aria-expanded", "true")
   }
   await expect(openMenu).toBeFocused()
   await expect(frame.locator(".stand-masthead, .masthead")).toHaveCount(0)
