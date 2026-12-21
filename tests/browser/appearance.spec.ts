@@ -25,11 +25,16 @@ async function minimumRowWidth(nav: Locator) {
 for (const viewport of [390, 1280]) {
   test(`paint-only theme preserves fit at ${viewport}px`, async ({ page }) => {
     await page.setViewportSize({ width: viewport, height: 900 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/")
     const nav = page.getByRole("navigation", { name: "Workspace" })
     const rowLinks = nav.locator(".pn-row > li > a")
     await expect(rowLinks.first()).toBeVisible()
-    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      // The visible probes resize after fonts settle, then ResizeObserver refits the row.
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
     const trigger = nav.locator("button.pn-trigger")
     await expect(trigger).toHaveCount(viewport === 390 ? 1 : 0)
     const snapshot = () => rowLinks.evaluateAll(links => links.map(link => ({
@@ -45,7 +50,7 @@ for (const viewport of [390, 1280]) {
     await expect(overview).toHaveCSS("background-color", "rgb(204, 226, 196)")
     await expect(overview).toHaveCSS("border-radius", "16px")
     await expect(trigger).toHaveCount(viewport === 390 ? 1 : 0)
-    expect(await snapshot()).toEqual(original)
+    await expect.poll(snapshot).toEqual(original)
     expect(await minimumRowWidth(nav)).toBe(threshold)
     if (viewport === 390) {
       await expect(trigger).toHaveCSS("border-top-color", "rgb(96, 121, 99)")
@@ -64,7 +69,7 @@ for (const viewport of [390, 1280]) {
     }
     await style.evaluate(node => node.parentNode?.removeChild(node))
     await expect(overview).toHaveCSS("background-color", defaultPaint)
-    expect(await snapshot()).toEqual(original)
+    await expect.poll(snapshot).toEqual(original)
   })
 }
 
