@@ -1,9 +1,11 @@
 # Priority Nav
 
-One row of navigation, as many destinations as the container can fit. Each
-destination can opt into an icon-only state. Overflow restores its full label.
+One row of navigation that shows as many destinations as its container can fit.
+A destination can shrink to an icon; whatever does not fit moves into a
+disclosure panel with its full label restored.
 
-[Resize the live demo](https://waldfalke.github.io/priority-nav/)
+[Resize the live demo](https://waldfalke.github.io/priority-nav/) ·
+[All states in four themes](https://waldfalke.github.io/priority-nav/states.html)
 
 ## Install
 
@@ -13,8 +15,10 @@ In a shadcn-initialized project:
 npx shadcn@latest add waldfalke/priority-nav/priority-nav
 ```
 
-The registry copies the component, layout helper and stylesheet into your
-project. React is the only runtime dependency. Icons are supplied by the caller.
+The registry copies seven files into your project: the component, its view and
+parts, its types, the layout helper (`fit-navigation.ts`), the token reader
+(`priority-nav-tokens.ts`) and the stylesheet. React is the only runtime
+dependency. You supply the icons.
 
 ## Use
 
@@ -32,147 +36,181 @@ import { Inbox } from "lucide-react"
 />
 ```
 
-The order of `items` is the priority order. Each item must have a unique stable
-`id`, an `href` and a visible `label`. Set `current` on the current page’s item.
-`moreLabel`, `menuLabel` and `dir` support localization. See [Appearance](#appearance)
-for CSS customization.
+- `items` is in priority order. Each item needs a stable, unique `id`, an `href`
+  and a visible `label`. Set `current` on the item for the current page.
+- `compact: "icon"` lets an item shrink to its icon when space runs short.
+- `moreLabel`, `menuLabel` and `dir` localize the disclosure and set direction.
+- `disclosure: "icon"` swaps the text disclosure for an icon button.
+- `fitPolicy`: `"maximize-items"` (default) keeps the most items by compacting
+  icon items first; `"preserve-labels"` keeps full labels and hides items
+  instead.
+- `showCurrentInOverflow` names the hidden current item on the trigger when its
+  label fits.
 
-## Appearance
+`contracts/priority-nav.consumer.yaml` lists every prop, the slots, recipes and
+the common mistakes.
 
-Set the existing variables on `.pn-root` (or a class passed to the component),
-in CSS loaded after the component stylesheet. The opening block of
-[`priority-nav.css`](registry/priority-nav.css) lists the defaults.
+## How it lays out
 
-| What changes | Where to change it |
-| --- | --- |
-| Paint, not fit | `--pn-ink`, `--pn-surface` (overflow panel), `--pn-radius`, `--pn-line` (trigger and panel border color), `--pn-hover`, `--pn-active` (current destination), `--pn-focus`, `--pn-badge-bg` and `--pn-badge-fg` (default badge only). |
-| Fit inputs | `--pn-gap` (row spacing), `--pn-control-size` (compact and icon-trigger width; also minimum control height), `--pn-badge-inset` and `--pn-badge-dot-size` (space reserved for the current-label trigger). Fonts, horizontal padding, border widths, label text, icons and inline badges can also change the measured width. |
+The component keeps the longest prefix of `items` that fits, then gives the
+remaining space back to compact items, in priority order, so they show their
+labels again. "More" opens the hidden links. When no item fits, "Menu" opens the
+full list.
 
-Use the shared control classes for any changes to padding, font or icon size.
-Do not size only the visible row, or give hover, focus, current and open
-states different box widths. The probes must see the same styles, content
-and geometry as their visible counterparts. Change border **color**, not
-border width, for a different state outline. Custom slot content owns its
-own styling; the demo badge, for instance, does not use the registry's
-default badge colors.
+A hidden, inert copy of the row supplies the rendered width of every link and of
+the disclosure trigger, including icons, labels, badges and padding. Resizing
+the container reuses those widths, and a change in measured content refreshes
+them. The browser measures whole controls; nothing is estimated from character
+counts.
 
-### Try it on the local demo
+Keyboard and landmarks: a `nav` landmark, native links, a disclosure button. Tab
+follows the visible order. Escape closes the panel and returns focus to its
+trigger. If the focused link moves between the row and the panel during a
+resize, focus moves with it.
 
-Run `npm ci` and `npm run dev`, then open the local URL Vite prints. Paste
-either rule into a new style block in DevTools (or append it to
-`demo/demo.css` for the experiment). Try them separately.
+## How it is built
 
-1. **Paint only.** At viewport widths 390 and 1280, compare the visible
-   destinations with and without the rule. The current item, hover, panel,
-   border and focus change appearance, but the same items fit. On the
-   narrow view, open More, Tab into the panel, then Escape back to More.
+### Three token layers
 
-   ```css
-   .workspace-header .pn-root {
-     --pn-ink: #263a30;
-     --pn-surface: #f7f4e8;
-     --pn-active: #cce2c4;
-     --pn-hover: #e2ecd8;
-     --pn-line: #607963;
-     --pn-focus: #963b26;
-     --pn-radius: 1rem;
-   }
-   ```
+Colour and radius reach the component through three layers, each in one place.
 
-2. **Geometry.** On the wide viewport with the default demo controls,
-   move the Navigation width slider down to where More first appears,
-   then back up until all six links just fit. Focus Settings and add the
-   rule at that same width. More opens and focus follows Settings into
-   the panel. Widen the row until the six links fit again; the trigger
-   disappears and focus follows Settings back to the row. The browser test
-   checks both calculated thresholds at adjacent CSS pixels.
+1. **The host's semantic variables** (shadcn v4): `--foreground`, `--popover`,
+   `--popover-foreground`, `--accent`, `--accent-foreground`, `--border`,
+   `--primary`, `--primary-foreground` and `--radius`. The component reads these
+   and defines none of them.
+2. **`--pn-*`.** The component's own properties, declared on `.pn-root` at the
+   top of `registry/priority-nav.css`. Each colour token reads one host
+   variable and falls back to a system value, for example
+   `--pn-ink: var(--foreground, CanvasText)` and
+   `--pn-surface: var(--popover, Canvas)`. This is the only layer that knows the
+   host's names. To restyle the component, override `--pn-*` on its root class.
+   A token that mixes two host variables reads both through a private
+   declaration with no fallback, so a host that has only one of them gets the
+   fallback as a whole, never half a mix.
+3. **Use.** Every rule in the stylesheet reads `--pn-*`; none reads a host
+   variable.
 
-   ```css
-   .workspace-header .pn-root { --pn-control-size: 4rem; }
-   ```
+With no theme on the page every token resolves to its system-colour fallback
+(`CanvasText`, `Canvas`, mixes of `currentColor`), so the component works
+outside shadcn. In a shadcn project its colours, radius and dark theme arrive
+with no extra code.
 
-The component observes both individual controls and the intrinsic width of
-the measurement track. Changes to measured widths or row spacing refit the
-navigation even if its available width stays fixed.
+The stylesheet declares 51 `--pn-*` properties. The supplier contract lists each
+one with its default, in groups: theme, fit, geometry, panel, motion, private
+and runtime.
 
-## Layout and keyboard behavior
+**What a host theme cannot move.** Gap, control size, padding, font, border
+width, icon size and badge geometry decide which items fit, so they are literal
+`--pn-*` values and never read a host variable. A theme can change colour and
+radius, never the fit. A test fails if one of them reads a host variable.
 
-The component keeps the longest priority prefix that fits, then restores full
-labels in priority order with the remaining space. More opens hidden links.
-When the entire row is hidden, Menu opens the full list. The component uses a
-navigation landmark, native links and a disclosure button. Tab follows the
-visible navigation order. Escape closes the panel and returns focus to its
-trigger. If a focused link moves between the row and the panel during resize,
-focus follows that link.
+**Focus.** `--pn-focus` defaults to `var(--pn-ink)`: `CanvasText` with no theme,
+the host's `--foreground` in shadcn. The ring is a 2 px inset outline. Its
+contrast against what it sits on, computed from shadcn's neutral theme:
 
-On browsers with the Popover API, the overflow panel opens above clipping
-containers such as a sidebar with `overflow: hidden`. Older browsers use an
-absolutely positioned panel that can be clipped by an ancestor.
+| | page | hover | current item |
+|---|---|---|---|
+| shadcn light | 19.79 | 18.15 | 13.99 |
+| shadcn dark | 18.96 | 14.48 | 10.01 |
+| no theme, black on white | 21.00 | 17.96 | 15.97 |
 
-A hidden, inert row supplies the rendered widths of links and the trigger,
-including icons, labels, badges and control padding. Resizing the container
-reuses those widths. Changes to measured content refresh them. This is the same
-separation of measurement and repeated layout that makes
-[Pretext](https://github.com/chenglou/pretext) useful for text; the browser is
-measuring complete controls here.
+To follow shadcn's ring instead, set `--pn-focus: var(--ring)` on `.pn-root`.
+That is an opt-in: shadcn's neutral ring drawn this way reaches only 1.83:1
+against the current item in the light theme.
 
-## Adaptation options
+**Generic names.** The component reads the nine names above from the page. A
+host that is not shadcn but defines any of them for another purpose will repaint
+the nav; the demo did, with an `--accent` of its own, and it has been renamed.
+If that happens, set the `--pn-*` tokens on `.pn-root`.
 
-Resize the navigation in the [live demo](https://waldfalke.github.io/priority-nav/). Use the controls below the demo to compare policies.
+**Values the script reads.** Five tokens are read in JavaScript, when motion
+starts or the panel is placed.
+- `--pn-panel-offset` and `--pn-exit-shift` take any length, `calc()` included.
+  The component reads the pixels the browser resolves; `em` counts the nav's
+  font size.
+- `--pn-motion-duration`, `--pn-motion-easing` and `--pn-enter-opacity` must each
+  be one plain time, easing function or number. Anything else gives still
+  motion.
 
-| Option | Behavior |
-| --- | --- |
-| `fitPolicy="preserve-labels"` | Keeps full labels at wider sizes. More space can stay empty before the next item fits. The default `maximize-items` exposes the longest fitting prefix. |
-| `showCurrentInOverflow` | Shows the hidden current section name on the disclosure when it fits on one line. |
-| `keepOpenLayout` | Keeps the open list stable while the row fits, item identities stay the same, and no group is split. A removed item disappears immediately. |
-| `resizeControlRef` | With `keepOpenLayout`, lets a companion resize control stay usable while the menu is open. Escape on the control closes the menu. |
-| `showOverflowBadge={false}` | Hides the overflow badge. Individual items retain their badges. |
-| `item.group` | Give consecutive items the same group ID to keep them in the row or overflow together. |
+### Pattern, view, parts
 
-Use stable item IDs when a label, badge or destination changes. Pass only destinations the current user may visit. The component presents the permissions supplied by the app. Regular application authorization still applies.
+| Piece | File | Owns |
+|---|---|---|
+| `PriorityNav` | `registry/priority-nav.tsx` | the pattern: measuring, overflow, focus, motion |
+| `PriorityNavView` | `registry/priority-nav-view.tsx` | markup and layout: the row, the disclosure, the motion layer, the measuring copy |
+| parts | `registry/priority-nav-parts.tsx` | the link and the disclosure, with their accessible markup |
+| fit logic | `registry/fit-navigation.ts` | the arithmetic of what fits; plain TypeScript, tested without a browser |
+| token reader | `registry/priority-nav-tokens.ts` | reads the five tokens the script needs: times, easing, opacity, lengths |
+| types | `registry/priority-nav-types.ts` | `PriorityNavItem`, `PriorityNavSlots`, `PriorityNavProps` |
 
-## Composition
+`slots` replaces content without touching behaviour. The named slots are
+`itemIcon`, `itemLabel`, `itemBadge`, `overflowIcon`, `overflowLabel` and
+`overflowBadge`. Slot content must be non-interactive. Labels and icons are also
+rendered in the measuring copy, so their size should not change between open and
+closed. The demo fills the badge slots with a badge from a design system;
+without badge slots the registry supplies a default.
 
-`PriorityNav` is the pattern and owns measuring, overflow, focus and motion.
-`PriorityNavView` lays out the row, disclosure, motion layer and measurement
-region. The internal subcomponents provide the link, disclosure and their
-accessible markup.
+### Three contracts
 
-Use `slots` to replace content. The named slots are `itemIcon`, `itemLabel`,
-`itemBadge`, `overflowIcon`, `overflowLabel` and `overflowBadge`. The two badge
-slots are presentations of the same signal: the item slot receives the
-badge value and item, and the overflow slot is called when a hidden item
-has an active badge. Supply non-interactive content. Labels and icons also
-render in the invisible measurement region, so their geometry should be
-stable across open and closed states.
+Each contract is a YAML file in `contracts/`, written for a reader who is about
+to use or change the component.
 
-The demo fills both badge slots with the Catme design-system Badge. The
-demo-only source and its generated utility and token subset live in
-`demo/design-system`. The standalone registry provides a shared badge
-renderer when no badge slots are supplied.
+| Contract | Answers | File |
+|---|---|---|
+| Supplier | what the component guarantees and how it is built: props, tokens with defaults, files | `contracts/priority-nav.contract.yaml` |
+| Consumer | how to use it: when to use it and when not, props, slots, common mistakes, the theming surface, recipes | `contracts/priority-nav.consumer.yaml` |
+| Behavioural | what it owns with no look applied: the fit, the disclosure, where focus goes, panel placement, motion, and what always holds | `contracts/priority-nav.behavior.yaml` |
+
+Each follows one of three forms kept in `contracts/meta/`
+(`SUPPLIER_METACONTRACT.yml`, `CONSUMER_METACONTRACT.yml`,
+`BEHAVIORAL_METACONTRACT.yml`); `contracts/meta/README.md` says what each form
+asks for. The forms keep three readers apart: someone who places the component
+does not wade through how it is built, and someone who changes its behaviour
+sees its boundary before its code.
+
+### Checks
+
+| Check | Command | What it stops |
+|---|---|---|
+| Hardcode guard | `node scripts/check-hardcodes.mjs` | a raw colour, length, shadow, duration, easing or opacity in the component's CSS or code outside the `--pn-*` declarations |
+| Contract validator | `node scripts/validate-contracts.mjs` | a contract that lacks what its form requires, or names a token, slot, part or file the source does not have; a token the stylesheet declares but the supplier contract omits; a stated default that differs from the declared value |
+| Token tests | `npm test` (`tests/tokens.test.ts`) | a token that no longer resolves, with no theme, to the value it painted before; a host variable read by anything the fit measures; a token used but not declared |
+| Token reader tests | `npm test` (`tests/priority-nav-tokens.test.ts`) | a time, length or opacity the script misreads |
+| Layout tests | `npm test` (`tests/layout.test.ts`) | wrong fitting arithmetic, a split group, a wrong prefix |
+| Browser tests | `npm run test:browser` | overflow, focus and keyboard; the panel standing the token's distance from its trigger; each state on the states page showing what its caption says; a theme changing paint and never the fit; right-to-left |
+
+`npm test` runs the guard, the validator and the unit tests; CI runs the browser
+tests in Chromium, Firefox and WebKit.
+
+A check that has never failed proves little, so the guard and the validator
+each have tests that plant a fault and expect red:
+- `tests/hardcodes.test.mjs` puts back a literal colour, paints focus with a
+  system colour, and adds a literal length, shadow, duration, easing and opacity.
+- `tests/contracts.test.mjs` removes a required field, names a token the
+  stylesheet does not declare, leaves a declared token out of the contract, adds
+  a slot outside the API and a part outside the markup, points at a file that
+  does not exist, states a wrong default, and breaks the path to the form.
+
+Both report a folder with nothing to read as unchecked, never as green.
+
+### States stand
+
+`states.html` is a page of its own beside the demo, built with it. It shows each
+state in four themes side by side: shadcn light and dark, and no theme in light
+and dark. The states: current page, hover, keyboard focus, pressed, badge, icon
+only, overflow into More, current page inside More, menu open, right to left
+and long labels. Hover, focus and press are mirrored onto the control so they
+can be seen at rest. Run `npm run dev` and open `/states.html`. The browser
+tests read the same list, so a state added to the stand is checked.
 
 ## Development
-
-Open `/?workspace` on the local demo to compare three configurations of the
-same toolbar. At an 800 CSS-pixel viewport, search for **Stock** and open
-**Stock reconciliation**. With the file still open, switch between **Keep
-search** (Projects is reachable in the menu) and **Keep current section**
-(Projects stays in the row, the same search input moves underneath).
-**Navigation alone** leaves the search slot out entirely. On a phone the
-file stacks below the workspace instead of narrowing it further.
-
-The demo's typed assembly names the navigation and optional search slots
-and chooses the width allocation. It does not encode the query, current
-section or open file. Priority Nav still owns its own overflow and focus.
-The slot registry and width preferences are local to this example, not a
-generic assembler or a promise to pin any destination at every width.
 
 ```sh
 npm ci
 npm test
 npm run typecheck
-npx playwright install chromium firefox webkit
-npm run test:browser -- --browser=all
+npx playwright install chromium
+npm run test:browser
 npm run dev
 ```
 
