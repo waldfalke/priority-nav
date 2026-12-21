@@ -42,9 +42,17 @@ test("the narrow embed switches in place and tells its host the new height", asy
   const views = frame.getByRole("navigation", { name: "Priority Nav examples" })
   const demo = views.getByRole("link", { name: "Demo", exact: true })
   const stand = views.getByRole("link", { name: "States", exact: true })
+  const reportedHeight = async () => Number(await host.getAttribute("height"))
+  const heightMatchesContent = async () => {
+    const contentHeight = await frame.locator("main").evaluate(async root => {
+      await document.fonts.ready
+      return Math.ceil(root.getBoundingClientRect().height)
+    })
+    return await reportedHeight() === contentHeight
+  }
   await expect(frame.getByRole("slider")).toBeVisible()
-  await expect.poll(async () => Number(await host.getAttribute("height"))).toBeGreaterThan(300)
-  const demoHeight = Number(await host.getAttribute("height"))
+  await expect.poll(heightMatchesContent).toBe(true)
+  const demoHeight = await reportedHeight()
 
   await stand.click()
   await expect(host).toHaveCount(1)
@@ -57,7 +65,9 @@ test("the narrow embed switches in place and tells its host the new height", asy
   await expect(frame.getByRole("heading", { name: "Menu, open" })).toBeVisible()
   await expect(frame.locator(".stand-window")).toHaveCount(themes.length)
   await expect(frame.locator(".stand-masthead, .masthead")).toHaveCount(0)
-  await expect.poll(async () => Number(await host.getAttribute("height"))).toBeGreaterThan(demoHeight)
+  await expect.poll(heightMatchesContent).toBe(true)
+  const standHeight = await reportedHeight()
+  expect(standHeight).toBeGreaterThan(demoHeight)
   await expect.poll(() => frame.locator("html").evaluate(root => ({
     horizontal: root.scrollWidth > root.clientWidth,
     vertical: root.scrollHeight > root.clientHeight,
@@ -65,5 +75,6 @@ test("the narrow embed switches in place and tells its host the new height", asy
 
   await demo.click()
   await expect(frame.getByRole("slider")).toBeVisible()
-  await expect.poll(async () => Number(await host.getAttribute("height"))).toBeLessThan(demoHeight + 20)
+  await expect.poll(heightMatchesContent).toBe(true)
+  expect(await reportedHeight()).toBeLessThan(standHeight)
 })
