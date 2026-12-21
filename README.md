@@ -78,11 +78,15 @@ Colour and radius reach the component through three layers, each in one place.
    `--popover-foreground`, `--accent`, `--accent-foreground`, `--border`,
    `--primary`, `--primary-foreground` and `--radius`. The component reads these
    and defines none of them.
-2. **`--pn-*`.** The component's own properties, declared on `.pn-root` at the
-   top of `registry/priority-nav.css`. Each colour token reads one host
-   variable and falls back to a system value, for example
-   `--pn-ink: var(--foreground, CanvasText)` and
-   `--pn-surface: var(--popover, Canvas)`. This is the only layer that knows the
+2. **`--pn-*`.** The component's own properties. All but one are declared on
+   `.pn-root` at the top of `registry/priority-nav.css`; the exception,
+   `--pn-panel-room`, is set on `.pn-panel` while the panel is open. A colour
+   token reads at most one host variable, and falls back to a system value or to
+   another `--pn-*` token, for example
+   `--pn-ink: var(--foreground, CanvasText)`,
+   `--pn-surface: var(--popover, Canvas)` and
+   `--pn-badge-bg: var(--primary, var(--pn-ink))`. Some read none:
+   `--pn-focus` is `var(--pn-ink)`. This is the only layer that knows the
    host's names. To restyle the component, override `--pn-*` on its root class.
    A token that mixes two host variables reads both through a private
    declaration with no fallback, so a host that has only one of them gets the
@@ -173,7 +177,7 @@ sees its boundary before its code.
 | Check | Command | What it stops |
 |---|---|---|
 | Hardcode guard | `node scripts/check-hardcodes.mjs` | a raw colour, length, shadow, duration, easing or opacity in the component's CSS or code outside the `--pn-*` declarations |
-| Contract validator | `node scripts/validate-contracts.mjs` | a contract that lacks what its form requires, or names a token, slot, part or file the source does not have; a token the stylesheet declares but the supplier contract omits; a stated default that differs from the declared value |
+| Contract validator | `node scripts/validate-contracts.mjs` | a contract that lacks what its form requires; a `--pn-*` token it names that the stylesheet does not declare; a key under its top-level `slots` that is not a key of the component's slots; an entry in its top-level `parts` that is no `data-slot` in the markup (source read from the files directly in `registry/`); a field the form types as a path that points at no file; a token the stylesheet declares but the supplier contract omits; a stated default that differs from the declared value |
 | Token tests | `npm test` (`tests/tokens.test.ts`) | a token that no longer resolves, with no theme, to the value it painted before; a host variable read by anything the fit measures; a token used but not declared |
 | Token reader tests | `npm test` (`tests/priority-nav-tokens.test.ts`) | a time, length or opacity the script misreads |
 | Layout tests | `npm test` (`tests/layout.test.ts`) | wrong fitting arithmetic, a split group, a wrong prefix |
