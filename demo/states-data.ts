@@ -32,6 +32,8 @@ export type StandState = {
   badges?: Readonly<Record<string, string | number>>
   /** Show a pointer or keyboard state on one control: an item id, or "more" for the menu button. */
   force?: { target: string; state: ForcedState }
+  /** Control to bring into view in the narrow portfolio gallery. */
+  previewTarget?: string
 }
 
 export const rtl = {
@@ -71,7 +73,7 @@ export const states: readonly StandState[] = [
     caption: "More is held down, by pointer or touch. Links have no pressed paint of their own.",
   },
   {
-    id: "badge", title: "Badge", box: 620, badges: { analytics: 128, library: "New", inbox: 3 },
+    id: "badge", title: "Badge", box: 620, badges: { analytics: 128, library: "New", inbox: 3 }, previewTarget: "library",
     caption: "A count or a short word in the default badge (--pn-badge-bg, --pn-badge-fg). The badge is part of the item's width.",
   },
   {
@@ -79,11 +81,11 @@ export const states: readonly StandState[] = [
     caption: "Overview, Projects and Inbox give up their labels before anything moves to More. Each becomes a square control; its name stays for assistive technology, and Inbox keeps its count in the corner.",
   },
   {
-    id: "overflow", title: "Overflow into More", box: 300,
+    id: "overflow", title: "Overflow into More", box: 300, previewTarget: "more",
     caption: "The links that no longer fit move into More (outlined with --pn-line). Inbox has a count, so More carries a dot.",
   },
   {
-    id: "current-hidden", title: "Current page inside More", box: 300, current: "settings",
+    id: "current-hidden", title: "Current page inside More", box: 300, current: "settings", previewTarget: "more",
     caption: "Settings is the current page and has moved into More, so More takes the active ground: the reader still sees where they are.",
   },
   {
@@ -91,7 +93,7 @@ export const states: readonly StandState[] = [
     caption: "The box is too narrow for any link, so Menu holds them all. The panel uses --pn-surface, --pn-line and --pn-radius; the current page keeps its active ground.",
   },
   {
-    id: "rtl", title: "Right to left", box: 300, rtl: true,
+    id: "rtl", title: "Right to left", box: 300, rtl: true, previewTarget: "more",
     caption: "Arabic labels with dir=\"rtl\": priority runs from the right, and More sits at the left end of the row.",
   },
   {

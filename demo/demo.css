@@ -106,7 +106,7 @@ input[type=range] {
   justify-content: center;
   font-variant-numeric: tabular-nums;
 }
-.demo [data-demo-badge="count"] {
+.demo .pn-root [data-demo-badge="count"] {
   --primary: var(--pn-active);
   --primary-foreground: var(--ink);
   color: var(--ink);
@@ -147,8 +147,8 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
   background: var(--instrument);
   padding: .15rem;
 }
-.choice-button button { border-color: transparent; }
-.choice-button button + button { margin-inline-start: .1rem; }
+.choice-button :is(button, a) { border-color: transparent; }
+.choice-button :is(button, a) + :is(button, a) { margin-inline-start: .1rem; }
 .demo-option { display: flex; align-items: start; gap: .4rem; font-size: .86rem; }
 .demo-option input { margin-block-start: .2em; accent-color: var(--demo-accent); }
 .demo-option small { display: block; margin-block-start: .2rem; color: var(--subtle); font-size: .8rem; }

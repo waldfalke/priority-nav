@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { createRoot } from "react-dom/client"
 import { PriorityNav, type PriorityNavItem } from "../registry/priority-nav"
 import "@fontsource-variable/dm-sans"
@@ -6,11 +6,13 @@ import "@fontsource/space-mono/latin-400.css"
 import { destinations, icon } from "./destinations"
 import { forceAttribute, forceTarget, mirrorStateRules } from "./force-state"
 import { rtl, states, themes, type StandState, type Theme } from "./states-data"
+import "./demo.css"
 import "./shadcn-theme.css"
 import "./states.css"
+import { ExampleHeader, ExampleSwitch, useEmbedHeight } from "./example-switch"
+import { StatePicker } from "./state-picker"
 
 const compact = new Set(["overview", "projects", "inbox"])
-const repo = "https://github.com/waldfalke/priority-nav"
 
 function itemsFor(state: StandState): PriorityNavItem[] {
   return destinations.map((destination, index): PriorityNavItem => ({
@@ -56,18 +58,87 @@ function Specimen({ state, theme }: { state: StandState; theme: Theme }) {
   </div>
 }
 
-function Cell({ state, theme }: { state: StandState; theme: Theme }) {
-  const size = state.window ? `${state.window.width} × ${state.window.height} window` : `${state.box} px`
+function Cell({ state, theme, overflowHint, gallery }: { state: StandState; theme: Theme; overflowHint?: string; gallery: boolean }) {
+  const width = state.window?.width ?? state.box
+  const size = state.window ? `${width} × ${state.window.height} window` : `${width} px`
+  const viewport = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!gallery) return
+    const target = state.force?.target ?? state.previewTarget
+    if (!target) return
+    const node = viewport.current!
+    let active = true
+    let frame = 0
+    void document.fonts.ready.then(() => {
+      if (!active) return
+      frame = requestAnimationFrame(() => {
+        const control = forceTarget(node, target)
+        if (!control) return
+        const view = node.getBoundingClientRect()
+        const item = control.getBoundingClientRect()
+        if (item.left < view.left || item.right > view.right) {
+          node.scrollLeft += (item.left + item.right - view.left - view.right) / 2
+        }
+      })
+    })
+    return () => {
+      active = false
+      cancelAnimationFrame(frame)
+    }
+  }, [gallery, state])
+
   return <figure className={`stand-cell ${themeClass(theme)}`} data-scheme={theme.scheme} data-cell={`${state.id}/${theme.id}`}>
-    <figcaption className="stand-tag"><span>{theme.title}</span><span>{size}</span></figcaption>
-    {state.window
-      ? <iframe className="stand-window" src={`?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
-          style={{ inlineSize: state.window.width, blockSize: state.window.height }} />
-      : <Specimen state={state} theme={theme} />}
+    <figcaption className="stand-tag">{!gallery && <span>{theme.title}</span>}<span>{size}</span></figcaption>
+    <div ref={viewport} className="stand-viewport" data-overflow={overflowHint ? "" : undefined}
+      tabIndex={overflowHint ? 0 : undefined} role={overflowHint ? "region" : undefined}
+      aria-label={overflowHint ? `${state.title}, ${theme.title} preview` : undefined}
+      aria-describedby={overflowHint}>
+      {state.window
+        ? <iframe className="stand-window" src={`./states.html?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
+            style={{ inlineSize: width, blockSize: state.window.height }} />
+        : <Specimen state={state} theme={theme} />}
+    </div>
   </figure>
 }
 
+function StateExamples({ state, gallery }: { state: StandState; gallery: boolean }) {
+  const plate = useRef<HTMLDivElement>(null)
+  const [overflow, setOverflow] = useState(false)
+  const hint = useId()
+  const width = state.window?.width ?? state.box
+  useLayoutEffect(() => {
+    const node = plate.current!
+    const viewports = Array.from(node.querySelectorAll(".stand-viewport"))
+    const measure = () => setOverflow(viewports.some(viewport => viewport.clientWidth < width))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [width])
+  const caption = state.caption.split(/(--pn-[\w-]+|(?:aria-current|dir)="[^"]+")/g)
+  return <section className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
+    <header>
+      <h2 id={`${state.id}-title`}>{state.title}</h2>
+      <p>{caption.map((part, index) => index % 2 ? <code key={index}>{part}</code> : part)}</p>
+      {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
+    </header>
+    <div className="stand-plate" ref={plate} style={{ "--stand-specimen-width": `${width}px` } as CSSProperties}>
+      {(gallery ? themes.slice(0, 1) : themes).map(theme => <Cell key={theme.id} state={state} theme={theme}
+        overflowHint={overflow ? hint : undefined} gallery={gallery} />)}
+    </div>
+  </section>
+}
+
 function Sheet() {
+  const query = new URLSearchParams(location.search)
+  const mode = query.get("embed")
+  const gallery = mode === "states"
+  const combined = mode === "combined"
+  const embed = combined || gallery
+  const russianTitle = query.get("lang") === "ru"
+  const stand = useRef<HTMLElement>(null)
+  useEmbedHeight(stand, embed)
+  const [selected, setSelected] = useState(0)
   const [mirrored, setMirrored] = useState<number | null>(null)
   useEffect(() => {
     void mirrorStateRules().then(count => {
@@ -75,31 +146,31 @@ function Sheet() {
       setMirrored(count)
     })
   }, [])
-  return <main className="stand">
-    <header className="stand-masthead">
-      <a className="stand-name" href="./">Priority Nav</a>
-      <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
-    </header>
-    <h1>Every state,<br />every theme.</h1>
-    <p className="stand-intro">Each specimen is a box of fixed width, and the navigation fits itself into it. Light is on the
-      left, dark on the right. The upper pair wears a shadcn theme (v4, neutral); the lower pair wears none, so the
-      component falls back to the system colours of the page.</p>
-    {states.map((state, index) => <section key={state.id} className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
-      <header>
-        <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-        <h2 id={`${state.id}-title`}>{state.title}</h2>
-        <p>{state.caption}</p>
-      </header>
-      <div className="stand-plate">
-        {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} />)}
+  return <main ref={stand} className={embed ? "demo demo-embed stand stand-embed example-layout" : "demo stand example-layout"}>
+    {!embed && <ExampleHeader />}
+    {!gallery && <ExampleSwitch active="states" embed={embed} />}
+    <section className="instrument" aria-label={gallery ? undefined : "State examples"}
+      aria-labelledby={gallery ? "stand-gallery-title" : undefined}>
+      {gallery && <header className="instrument-controls">
+        <h1 className="stand-gallery-title" id="stand-gallery-title" lang={russianTitle ? "ru" : undefined}>
+          {russianTitle ? "Атлас состояний" : "Navigation states"}
+        </h1>
+      </header>}
+      {combined && <StatePicker selected={selected} onSelect={setSelected} />}
+      <div className={gallery ? "test-bed stand-examples stand-examples--gallery" : "test-bed stand-examples"}>
+        {!embed && <header className="stand-guide">
+          <h2>Every state, every theme</h2>
+          <p>Each navigation fits a box of fixed width. Every state is shown in light and dark, with and without the shadcn theme.</p>
+        </header>}
+        {states.map((state, index) => (!combined || selected === index) && <StateExamples key={state.id} state={state} gallery={gallery} />)}
       </div>
-    </section>)}
-    <footer className="stand-footer">
+    </section>
+    {!embed && <footer className="stand-footer">
       <p>Hover, keyboard focus and press are shown by mirroring the component's own state rules onto the marked
         control{mirrored === null ? "" : ` (${mirrored} rules mirrored)`}; every control still answers the pointer and
         the keyboard. Each open menu has a small window of its own, because opening one menu closes any other on the
         same page.</p>
-    </footer>
+    </footer>}
   </main>
 }
 
@@ -116,9 +187,16 @@ function Solo({ state, theme }: { state: StandState; theme: Theme }) {
       for (let frame = 0; frame < 120 && !cancelled; frame++) {
         const trigger = document.querySelector<HTMLButtonElement>(".pn-row .pn-trigger")
         if (trigger) {
-          if (trigger.getAttribute("aria-expanded") !== "true") trigger.click()
-          // A pointer leaves no focus ring; drop the focus the click handler gave the button.
-          trigger.blur()
+          if (trigger.getAttribute("aria-expanded") !== "true") {
+            // Open the specimen without taking focus away from the picker in the parent frame.
+            const specimen = trigger.closest("main")!
+            specimen.inert = true
+            try {
+              trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+            } finally {
+              specimen.inert = false
+            }
+          }
           await new Promise(resolve => requestAnimationFrame(resolve))
           document.documentElement.dataset.standReady = ""
           return

@@ -5,7 +5,7 @@ A destination can shrink to an icon; whatever does not fit moves into a
 disclosure panel with its full label restored.
 
 [Resize the live demo](https://waldfalke.github.io/priority-nav/) ·
-[All states in four themes](https://waldfalke.github.io/priority-nav/states.html)
+[All states in four themes](https://waldfalke.github.io/priority-nav/?view=states)
 
 ## Install
 
@@ -201,12 +201,15 @@ Both report a folder with nothing to read as unchecked, never as green.
 
 ### States stand
 
-`states.html` is a page of its own beside the demo, built with it. It shows each
+Use **Demo** and **States** on the same page. States shows each
 state in four themes side by side: shadcn light and dark, and no theme in light
 and dark. The states: current page, hover, keyboard focus, pressed, badge, icon
 only, overflow into More, current page inside More, menu open, right to left
 and long labels. Hover, focus and press are mirrored onto the control so they
-can be seen at rest. Run `npm run dev` and open `/states.html`. The browser
+can be seen at rest. Open `?view=states` to link directly to the stand. The older
+`states.html` address still opens it. Use `?embed=combined` for both views without
+the site header and with automatic frame height. Pick a state to see its four
+themes. The older `?embed` address still shows only the demo. The browser
 tests read the same list, so a state added to the stand is checked.
 
 ## Development

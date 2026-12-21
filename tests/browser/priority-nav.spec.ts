@@ -365,8 +365,9 @@ test("keeps More inside either viewport edge when its menu is wider than the row
 test("scrolls only the menu to reveal a link that receives focus during resize", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 650 })
   await page.goto("/?embed")
-  await page.addStyleTag({ content: ".demo-embed .pn-panel { max-block-size: 90px }" })
   const settings = page.getByRole("link", { name: "Settings", exact: true })
+  await expect(settings).toBeVisible()
+  await page.addStyleTag({ content: ".demo-embed .pn-panel { max-block-size: 90px }" })
   await settings.focus()
   const pageScroll = await page.evaluate(() => window.scrollY)
   await settings.press("ArrowLeft")

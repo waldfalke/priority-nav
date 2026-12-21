@@ -30,7 +30,7 @@ type Reading = {
 async function openStand(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/states.html")
+  await page.goto("/?view=states")
   await page.evaluate(() => document.fonts.ready)
   await expect(page.locator("html")).toHaveAttribute("data-stand-mirrored", /^[1-9]\d*$/)
   ids = (await page.locator("html").getAttribute("data-stand-items"))!.split(",")

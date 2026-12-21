@@ -1,25 +1,24 @@
-/* The states stand. It loads neither demo.css nor any palette of its own on :root: a specimen without a theme must
-   see no theme variable from its page. */
-* { box-sizing: border-box; }
-body { margin: 0; font-family: "DM Sans Variable", system-ui, sans-serif; }
-html:not(.stand-solo) { color-scheme: light; color: #18181b; background: #f4f4f5; }
-a { color: inherit; text-underline-offset: .22em; }
+/* Each specimen provides its own theme. The surrounding demo uses the shared chrome. */
+.stand-controls h2 { margin: 0; }
+.stand .stand-examples { min-block-size: 0; display: grid; gap: calc(var(--example-gap) * 2); }
+.stand-guide h2, .stand-state h2 { margin: 0; font-size: var(--example-title); }
+.stand-guide p, .stand-state > header p { max-inline-size: 64ch; margin: 4px 0 0; color: var(--subtle); font-size: var(--example-text); }
 
-.stand { max-inline-size: 90rem; margin-inline: auto; padding: 1.6rem clamp(1rem, 3vw, 2.5rem) 3rem; }
-.stand-masthead { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem 2rem; padding-block: .3rem .85rem; border-block-end: 1px solid #d4d4d8; font-size: .9rem; }
-.stand-name { font-weight: 700; text-decoration: none; }
-.stand h1 { margin: clamp(2rem, 5vw, 3.6rem) 0 .65rem; font-size: clamp(2.6rem, 6vw, 5rem); line-height: .9; letter-spacing: -.06em; font-weight: 700; }
-.stand-intro { max-inline-size: 64ch; margin: 1.2rem 0 2.4rem; color: #52525b; font-size: clamp(1rem, 1.5vw, 1.15rem); }
+.stand-state { min-inline-size: 0; }
+.stand-state > header { margin-block-end: var(--example-gap); }
+.stand-state code { font: var(--example-small) "Space Mono", monospace; white-space: nowrap; }
+.stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
+.stand-gallery-title { margin: 0; font-size: var(--example-title); line-height: 24px; letter-spacing: normal; }
+.stand .stand-examples--gallery { gap: 32px; }
+.stand-examples--gallery .stand-state h2 { font-size: 1rem; line-height: 20px; }
+.stand-examples--gallery .stand-state + .stand-state { padding-block-start: 0; border-block-start: 0; }
 
-.stand-state { padding-block: 1.5rem 1.8rem; border-block-start: 1px solid #d4d4d8; }
-.stand-state > header { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: .3rem; margin-block-end: 1rem; }
-.stand-number { padding-block-start: .3rem; color: #71717a; font: .78rem "Space Mono", monospace; }
-.stand-state h2 { margin: 0; font-size: 1.15rem; }
-.stand-state > header p { grid-column: 2; max-inline-size: 72ch; margin: .3rem 0 0; color: #52525b; font-size: .92rem; }
-
-/* Two by two: light | dark, shadcn above, no theme below. */
-.stand-plate { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-@media (max-width: 75rem) { .stand-plate { grid-template-columns: minmax(0, 1fr); } }
+.stand-plate {
+  --stand-cell-inset: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(var(--stand-specimen-width) + var(--stand-cell-inset) * 2 + 2px))), 1fr));
+  gap: var(--example-gap);
+}
 
 .stand-theme { color: var(--foreground, CanvasText); background: var(--background, Canvas); }
 .stand-theme[data-scheme="light"] { color-scheme: light; }
@@ -29,41 +28,116 @@ a { color: inherit; text-underline-offset: .22em; }
   display: grid;
   justify-items: start;
   align-content: start;
-  gap: .75rem;
+  gap: var(--example-gap);
   margin: 0;
-  padding: .7rem 1rem 1.7rem;
-  overflow-x: auto;
+  padding: var(--example-gap) var(--stand-cell-inset);
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  border-radius: .6rem;
+  border-radius: var(--example-control-radius);
 }
 .stand-tag {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 4px 16px;
+  flex-wrap: wrap;
   inline-size: 100%;
   color: color-mix(in srgb, currentColor 66%, transparent);
-  font: .72rem/1.3 "Space Mono", monospace;
+  font: var(--example-small)/1.3 "Space Mono", monospace;
 }
 
-/* The box: a dimension bracket under the navigation marks the width it was given. */
-.stand-box { position: relative; }
-.stand-box::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -.65rem;
-  block-size: .35rem;
-  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
-  border-block-start: 0;
-  pointer-events: none;
+.stand-viewport {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
 }
-/* In a window the cell's heading names the size, and an open panel would cover the bracket all but its ends. */
-.stand-solo .stand-box::after { content: none; }
-.stand-window { display: block; border: 0; border-radius: .4rem; background: transparent; }
+.stand-examples--gallery .stand-viewport { scrollbar-width: none; }
+.stand-examples--gallery .stand-viewport::-webkit-scrollbar { display: none; }
+.stand-viewport[data-overflow] {
+  outline: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  outline-offset: -1px;
+}
+.stand-viewport:focus-visible { outline: 2px solid currentColor; }
+.stand-state > header .stand-overflow-hint {
+  font-size: var(--example-small);
+  color: var(--subtle);
+}
+.stand-window { display: block; border: 0; background: transparent; }
+@media (max-width: 17.5rem) {
+  .stand-embed .stand-plate { margin-inline: calc(4px - var(--example-inset)); }
+  .stand-embed .stand-cell { border: 0; padding-inline: 0; }
+  .stand-embed .stand-tag { padding-inline: calc(var(--example-inset) - 4px); }
+}
 
-.stand-footer { padding-block-start: 1.2rem; border-block-start: 1px solid #d4d4d8; color: #52525b; font-size: .88rem; }
+.stand-footer { margin-block-start: calc(var(--example-gap) * 2); color: var(--subtle); font-size: .88rem; }
 .stand-footer p { max-inline-size: 72ch; margin: 0; }
 
 /* A specimen alone in its window. */
 .stand-solo, .stand-solo body { min-block-size: 100%; }
 .stand-solo-main { padding: 1rem; }
+.state-picker { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.state-picker-toggle { white-space: nowrap; }
+.state-picker-toggle[aria-expanded=true] { border-color: var(--demo-accent); }
+.state-pills {
+  --state-edge-fade: 28px;
+  --state-start-inset: 4px;
+  --state-start-mask: black;
+  --state-end-mask: black;
+  min-inline-size: 0;
+}
+.state-pills[data-edge-start=true] { --state-start-mask: transparent; }
+.state-pills[data-edge-end=true] { --state-end-mask: transparent; }
+.state-pill-track {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px var(--state-edge-fade) 4px var(--state-start-inset);
+  margin-block: -4px;
+  scroll-padding-inline: var(--state-edge-fade);
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, var(--state-start-mask), black var(--state-edge-fade),
+    black calc(100% - var(--state-edge-fade)), var(--state-end-mask));
+}
+.state-pill-track::-webkit-scrollbar { display: none; }
+.state-pill-track .label-switch {
+  flex: 0 0 auto;
+  max-inline-size: calc(100% - var(--state-edge-fade) + var(--state-start-inset));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.state-list:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  display: grid;
+  inline-size: min(100%, 15rem);
+  max-block-size: min(31rem, 70vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  padding: 4px;
+  background: var(--instrument);
+  border: 1px solid var(--rule);
+  border-radius: var(--example-control-radius);
+  box-shadow: 0 .35rem 1rem #17193d25;
+}
+.state-list[data-placement=above] {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 8px);
+}
+.state-list .label-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-color: transparent;
+  text-align: start;
+}
+.state-list .label-switch:not([aria-pressed=true]):hover { background: #f0f0ff; }
+.state-list .label-switch:focus-visible {
+  outline-offset: -2px;
+}

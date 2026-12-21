@@ -1,0 +1,56 @@
+.example-layout {
+  --example-gap: 12px;
+  --example-inset: 24px;
+  --example-radius: 16px;
+  --example-control-radius: 8px;
+  --example-title: 1.25rem;
+  --example-text: .875rem;
+  --example-small: .75rem;
+}
+.example-layout .test-bed { padding: var(--example-inset); }
+@media (max-width: 35rem) {
+  .example-layout { --example-inset: 12px; }
+  .demo-embed.example-layout:not(.stand-embed) .test-bed { min-block-size: 14rem; }
+}
+.example-layout > .instrument { border-radius: var(--example-radius); }
+.demo-embed.example-layout { padding: 0; }
+.demo-embed.example-layout > .instrument { border: 0; border-radius: 0; }
+.example-layout .instrument-controls {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: var(--example-inset);
+  border-block-start: 0;
+  border-block-end: 1px solid var(--rule);
+}
+.example-layout .instrument-controls :is(label, h2), .example-layout .demo-setting { font-size: var(--example-text); }
+.example-layout .instrument-controls :is(label, h2) { line-height: 20px; }
+.example-layout .instrument-controls label { gap: 4px 8px; }
+.example-layout .label-switch {
+  padding: 4px 8px;
+  border-radius: var(--example-control-radius);
+  font-size: var(--example-text);
+  font-weight: 650;
+  line-height: 16px;
+}
+.example-layout .label-switch, .example-layout input[type=range] { min-block-size: 44px; }
+.example-layout .choice-button { padding: 4px; border-radius: var(--example-control-radius); }
+.example-layout .choice-button .label-switch + .label-switch { margin-inline-start: 0; }
+.demo.example-layout .demo-settings { margin: 0; padding: var(--example-inset); }
+.demo.example-layout .demo-settings h2 { margin-block-end: var(--example-gap); font-size: var(--example-title); }
+.demo.example-layout .demo-settings-grid { gap: var(--example-gap) calc(var(--example-gap) * 2); }
+.example-layout .demo-setting, .example-layout .demo-options, .example-layout .demo-option { gap: 8px; }
+.example-layout .demo-option { font-size: var(--example-text); }
+.example-layout output, .example-layout .demo-option small { font-size: var(--example-small); }
+.example-layout .demo-option :is(input, small) { margin-block-start: 4px; }
+.example-switch { justify-self: start; margin-block-end: var(--example-gap); }
+.demo-embed > .example-switch { margin-block-start: var(--example-gap); margin-inline-start: var(--example-inset); }
+.example-switch .label-switch {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.example-switch .label-switch[aria-current="page"] {
+  color: white;
+  background: var(--demo-accent);
+  border-color: var(--demo-accent);
+}
