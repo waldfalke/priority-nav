@@ -2,7 +2,8 @@
 // The hardcode guard: no raw colour, length, shadow, duration, easing or opacity in the component's CSS or code outside
 // the --pn-* token declarations. A design value lives in one place, the token, and a theme overrides it there.
 //
-// Usage: node scripts/check-hardcodes.mjs [root]      (root defaults to the repository; it reads <root>/registry)
+// Usage: node scripts/check-hardcodes.mjs [root]      (root defaults to the repository; it reads the files directly in
+//        <root>/registry, not its subfolders)
 // Exit 0: nothing found. Exit 1: one line per finding, «file:line  class  value  (where)». Exit 2: nothing to read.
 //
 // What counts, in CSS (comments stripped; at-rule preludes such as @media conditions are not declarations and are
@@ -19,10 +20,20 @@
 //   - opacity:  an opacity other than 0 or 1. How faded a state looks is a design value.
 //   A declaration of a --pn-* property is the token block: its values are where raw values belong. Other unitless
 //   numbers (line-height, font-weight, z-index, flex), angles and SVG drawing attributes are kept.
-// In code (.ts, .tsx; comments skipped): the same colours, lengths and durations inside string and template
-// literals; a system colour string given to a colour property of a style object (outlineColor: "Highlight");
-// a number given to duration or delay, or as a setTimeout/setInterval delay; a number given to opacity or
-// to a length property of a style object (width, padding, …). A template's ${…} is a measurement, not a hardcode.
+// In code (.ts, .tsx; comments skipped), what is read:
+//   - inside string and template literals: hex colours, colour functions, easing functions, lengths and durations,
+//     with the same exceptions as in CSS;
+//   - a system colour string given to a colour property of a style object (outlineColor: "Highlight");
+//   - a non-zero number given to duration or delay;
+//   - a non-zero number as a setTimeout/setInterval delay, when nothing before it in the call holds parentheses:
+//     setTimeout(close, 180) and setTimeout(x => y, 180) are read;
+//   - an opacity number other than 0 or 1;
+//   - a non-zero number given to a length property of a style object (width, padding, …), unless arithmetic follows.
+//   A template's ${…} is a measurement, not a hardcode.
+// In code, what is NOT read, so it passes:
+//   - a named colour inside a string ("red");
+//   - a timer delay after a callback that holds parentheses: setTimeout(() => close(), 180);
+//   - a duration given to Element.animate by position: el.animate(frames, 180).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
