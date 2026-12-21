@@ -87,7 +87,7 @@ theming:
   "--pn-ink": "Text colour. Default: the host's --foreground, or CanvasText."
   "--pn-surface": "Panel ground. Default: the host's --popover, or Canvas."
   "--pn-hover": "Hover ground. Default: the host's --accent, or 7% of the text colour."
-  "--pn-active": "Current item ground. Default: the host's --accent with 12% of the host's --foreground; without both, 12% of the text colour."
+  "--pn-active": "Current item ground. Default: the host's --accent with 12% of the host's --foreground; 12% of the text colour unless the host has both."
   "--pn-line": "Trigger and panel border. Default: the host's --border, or 22% of the text colour."
   "--pn-focus": "Focus outline colour. Default: var(--pn-ink), not the host's --ring: 10:1 or more on the page, a hovered control and the current item."
   "--pn-badge-bg": "Default badge ground. Default: the host's --primary, or the ink."

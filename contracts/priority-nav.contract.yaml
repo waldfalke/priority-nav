@@ -179,7 +179,7 @@ validation:
     test: "tests/contracts.test.mjs, with its plants"
   hardcodes:
     command: "node scripts/check-hardcodes.mjs"
-    checks: "No raw colour, length, shadow, duration, easing or opacity in the CSS or code files directly in registry/ (not its subfolders) outside the --pn-* token declarations."
+    checks: "Reads the files directly in registry/ (not its subfolders). In CSS, outside the --pn-* token declarations: a raw colour, length, shadow, duration, easing or opacity, with the exceptions the script's opening comment lists. In code (.ts, .tsx), only these forms: inside a string or template literal, a hex colour, a colour function, an easing function, a length or a duration (a named colour such as 'red' is not read there); a system colour string given to a style object's colour property; a number written after duration: or delay:; a number as the last argument of a setTimeout or setInterval call when nothing before it in the call holds parentheses, as in setTimeout(tick, 180); a number other than 0 or 1 given to opacity; a number given to a style object's length property, such as width or padding. Any other number in code is not read, such as a duration passed to animate() by position, or a timer delay after an inline callback such as () => {}."
     test: "tests/hardcodes.test.mjs, with its plants"
   runs: "npm test runs both tests with the unit tests; CI (.github/workflows/pages.yml) runs npm test on a push to main and on every pull request."
 
@@ -189,7 +189,7 @@ testing:
     tests/tokens.test.ts: "The token block: values with no host theme, which tokens read the host, that nothing the fit measures does, that every token used is declared, and that the code reads the motion and length tokens it names."
     tests/priority-nav-tokens.test.ts: "The token parser: times, lengths, opacity, and still motion when a token cannot be read."
     tests/contracts.test.mjs: "The contract validator over the three contracts, with its plants built in memory: a required field removed, an undeclared token, a declared token left out of tokens_used, a slot or part the source does not have, a missing source file, a value outside the form's list, a stated default the stylesheet does not declare, a form path that leads nowhere, and a folder with no contract, which stays unchecked."
-    tests/hardcodes.test.mjs: "The hardcode guard over registry/, with its plants built in memory: a literal colour, length, shadow, duration, easing or opacity outside the --pn-* tokens is red, focus painted with a system colour around its token is red, and what the guard keeps stays green."
+    tests/hardcodes.test.mjs: "The hardcode guard over the files directly in registry/, with its plants built in memory: a literal colour, length, shadow, duration, easing or opacity outside the --pn-* tokens is red, focus painted with a system colour around its token is red, and what the guard keeps stays green."
   browser:
     runs: "npm run test:browser -- --browser=all: Chromium, Firefox and WebKit"
     tests/browser/priority-nav.spec.ts: "Fit, focus following, keyboard, panel placement, touch press, motion and reduced motion."
