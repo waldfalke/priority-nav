@@ -175,11 +175,11 @@ tokens_used:
 validation:
   contracts:
     command: "node scripts/validate-contracts.mjs"
-    checks: "Each contract against its form in contracts/meta/: the required sections and fields, their types and their limits. Against registry/: every --pn-* property a contract names is declared in the stylesheet; every --pn-* property the stylesheet declares is in tokens_used; a default stated in tokens_used is the declared value; each key of a top-level slots section is a key of the component's slots API; each name in parts is a data-slot in the markup; each field the form types as a path names a file that exists."
+    checks: "Each contract against its form in contracts/meta/: the required sections and fields, their types and their limits. Against the files directly in registry/ (not its subfolders): every --pn-* property a contract names is declared in the stylesheet; every --pn-* property the stylesheet declares is in tokens_used; a default stated in tokens_used is the declared value; each key of a top-level slots section is a key of the component's slots API; each name in parts is a data-slot in the markup; each field the form types as a path names a file that exists."
     test: "tests/contracts.test.mjs, with its plants"
   hardcodes:
     command: "node scripts/check-hardcodes.mjs"
-    checks: "No raw colour, length, shadow, duration, easing or opacity in the CSS or code under registry/ outside the --pn-* token declarations."
+    checks: "No raw colour, length, shadow, duration, easing or opacity in the CSS or code files directly in registry/ (not its subfolders) outside the --pn-* token declarations."
     test: "tests/hardcodes.test.mjs, with its plants"
   runs: "npm test runs both tests with the unit tests; CI (.github/workflows/pages.yml) runs npm test on a push to main and on every pull request."
 
