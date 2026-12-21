@@ -61,8 +61,9 @@
 }
 .stand-window { display: block; border: 0; background: transparent; }
 @media (max-width: 17.5rem) {
-  .stand-embed .stand-plate { margin-inline: calc(-1 * var(--example-inset)); }
-  .stand-embed .stand-cell { border-inline: 0; border-radius: 0; padding-inline: 0; }
+  .stand-embed .stand-plate { margin-inline: calc(4px - var(--example-inset)); }
+  .stand-embed .stand-cell { border: 0; padding-inline: 0; }
+  .stand-embed .stand-tag { padding-inline: calc(var(--example-inset) - 4px); }
 }
 
 .stand-footer { margin-block-start: calc(var(--example-gap) * 2); color: var(--subtle); font-size: .88rem; }

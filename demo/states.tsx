@@ -90,12 +90,11 @@ function StateExamples({ state }: { state: StandState }) {
     observer.observe(node)
     return () => observer.disconnect()
   }, [width])
-  const token = 'aria-current="page"'
-  const [before, after] = state.caption.split(token)
+  const caption = state.caption.split(/(--pn-[\w-]+|(?:aria-current|dir)="[^"]+")/g)
   return <section className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
     <header>
       <h2 id={`${state.id}-title`}>{state.title}</h2>
-      <p>{before}{after !== undefined && <><code>{token}</code>{after}</>}</p>
+      <p>{caption.map((part, index) => index % 2 ? <code key={index}>{part}</code> : part)}</p>
       {overflow && <p className="stand-overflow-hint" id={hint}>Scroll sideways to see the full preview <span aria-hidden="true">↔</span></p>}
     </header>
     <div className="stand-plate" ref={plate} style={{ "--stand-specimen-width": `${width}px` } as CSSProperties}>

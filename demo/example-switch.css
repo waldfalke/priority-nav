@@ -13,6 +13,7 @@
   .demo-embed.example-layout:not(.stand-embed) .test-bed { min-block-size: 14rem; }
 }
 .example-layout > .instrument { border-radius: var(--example-radius); }
+.demo-embed.example-layout { padding: 0; }
 .demo-embed.example-layout > .instrument { border: 0; border-radius: 0; }
 .example-layout .instrument-controls {
   grid-template-columns: minmax(0, 1fr);
@@ -23,6 +24,7 @@
 }
 .example-layout .instrument-controls :is(label, h2), .example-layout .demo-setting { font-size: var(--example-text); }
 .example-layout .instrument-controls :is(label, h2) { line-height: 20px; }
+.example-layout .instrument-controls label { gap: 4px 8px; }
 .example-layout .label-switch {
   padding: 4px 8px;
   border-radius: var(--example-control-radius);
@@ -39,6 +41,7 @@
 .example-layout .demo-setting, .example-layout .demo-options, .example-layout .demo-option { gap: 8px; }
 .example-layout .demo-option { font-size: var(--example-text); }
 .example-layout output, .example-layout .demo-option small { font-size: var(--example-small); }
+.example-layout .demo-option :is(input, small) { margin-block-start: 4px; }
 .example-switch { justify-self: start; margin-block-end: var(--example-gap); }
 .demo-embed > .example-switch { margin-block-start: var(--example-gap); margin-inline-start: var(--example-inset); }
 .example-switch .label-switch {
