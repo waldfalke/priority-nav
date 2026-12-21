@@ -80,7 +80,8 @@ Colour and radius reach the component through three layers, each in one place.
    and defines none of them.
 2. **`--pn-*`.** The component's own properties. All but one are declared on
    `.pn-root` at the top of `registry/priority-nav.css`; the exception,
-   `--pn-panel-room`, is set on `.pn-panel` while the panel is open. A colour
+   `--pn-panel-room`, is declared on `.pn-panel` as `100vh`, and the component
+   sets it inline while the panel is open. A colour
    token reads at most one host variable, and falls back to a system value or to
    another `--pn-*` token, for example
    `--pn-ink: var(--foreground, CanvasText)`,
@@ -176,7 +177,7 @@ sees its boundary before its code.
 
 | Check | Command | What it stops |
 |---|---|---|
-| Hardcode guard | `node scripts/check-hardcodes.mjs` | a raw colour, length, shadow, duration, easing or opacity in the component's CSS or code outside the `--pn-*` declarations |
+| Hardcode guard | `node scripts/check-hardcodes.mjs` | in the CSS: a raw colour (a system colour too), length, shadow, duration, easing or opacity outside the `--pn-*` declarations. In `.ts` and `.tsx`, only these forms: inside a string or template literal, a hex colour, a colour function, an easing function, a length or a duration (named colours are not read there); a system colour on a style object's colour property; a number after `duration:` or `delay:`; a timer's last argument, only when nothing before it in the call holds parentheses; an opacity other than 0 or 1; a style object's length. Any other number in code is not read: `el.animate(frames, 180)` and `setTimeout(() => {}, 180)` both pass |
 | Contract validator | `node scripts/validate-contracts.mjs` | a contract that lacks what its form requires; a `--pn-*` token it names that the stylesheet does not declare; a key under its top-level `slots` that is not a key of the component's slots; an entry in its top-level `parts` that is no `data-slot` in the markup (source read from the files directly in `registry/`); a field the form types as a path that points at no file; a token the stylesheet declares but the supplier contract omits; a stated default that differs from the declared value |
 | Token tests | `npm test` (`tests/tokens.test.ts`) | a token that no longer resolves, with no theme, to the value it painted before; a host variable read by anything the fit measures; a token used but not declared |
 | Token reader tests | `npm test` (`tests/priority-nav-tokens.test.ts`) | a time, length or opacity the script misreads |
