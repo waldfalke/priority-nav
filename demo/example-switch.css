@@ -1,0 +1,29 @@
+.example-switch {
+  display: flex;
+  gap: .3rem;
+  margin-block-end: .75rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: .65rem;
+  padding: .2rem;
+}
+
+.example-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: .85rem;
+  border-radius: .45rem;
+  text-decoration: none;
+  font-size: .9rem;
+}
+
+.example-switch a:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.example-switch a[aria-current="page"] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-weight: 700;
+}

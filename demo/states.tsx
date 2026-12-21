@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { createRoot } from "react-dom/client"
 import { PriorityNav, type PriorityNavItem } from "../registry/priority-nav"
 import "@fontsource-variable/dm-sans"
@@ -8,6 +8,7 @@ import { forceAttribute, forceTarget, mirrorStateRules } from "./force-state"
 import { rtl, states, themes, type StandState, type Theme } from "./states-data"
 import "./shadcn-theme.css"
 import "./states.css"
+import { ExampleSwitch, useEmbedHeight } from "./example-switch"
 
 const compact = new Set(["overview", "projects", "inbox"])
 const repo = "https://github.com/waldfalke/priority-nav"
@@ -61,13 +62,17 @@ function Cell({ state, theme }: { state: StandState; theme: Theme }) {
   return <figure className={`stand-cell ${themeClass(theme)}`} data-scheme={theme.scheme} data-cell={`${state.id}/${theme.id}`}>
     <figcaption className="stand-tag"><span>{theme.title}</span><span>{size}</span></figcaption>
     {state.window
-      ? <iframe className="stand-window" src={`?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
+      ? <iframe className="stand-window" src={`./states.html?cell=${state.id}&theme=${theme.id}`} title={`${state.title}, ${theme.title}`}
           style={{ inlineSize: state.window.width, blockSize: state.window.height }} />
       : <Specimen state={state} theme={theme} />}
   </figure>
 }
 
 function Sheet() {
+  const embed = new URLSearchParams(location.search).has("embed")
+  const stand = useRef<HTMLElement>(null)
+  useEmbedHeight(stand, embed)
+  const [selected, setSelected] = useState(0)
   const [mirrored, setMirrored] = useState<number | null>(null)
   useEffect(() => {
     void mirrorStateRules().then(count => {
@@ -75,7 +80,8 @@ function Sheet() {
       setMirrored(count)
     })
   }, [])
-  return <main className="stand">
+  return <main ref={stand} className={embed ? "stand stand-embed" : "stand"}>
+    {!embed && <>
     <header className="stand-masthead">
       <a className="stand-name" href="./">Priority Nav</a>
       <a href={repo}>GitHub <span aria-hidden="true">↗</span></a>
@@ -84,22 +90,32 @@ function Sheet() {
     <p className="stand-intro">Each specimen is a box of fixed width, and the navigation fits itself into it. Light is on the
       left, dark on the right. The upper pair wears a shadcn theme (v4, neutral); the lower pair wears none, so the
       component falls back to the system colours of the page.</p>
-    {states.map((state, index) => <section key={state.id} className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
+    </>}
+    <ExampleSwitch active="states" embed={embed} />
+    {embed && <label className="stand-select">
+      State
+      <select value={selected} onChange={event => setSelected(Number(event.currentTarget.value))}>
+        {states.map((state, index) => <option key={state.id} value={index}>{state.title}</option>)}
+      </select>
+    </label>}
+    {states.map((state, index) => (!embed || selected === index) && <section key={state.id} className="stand-state" id={state.id} aria-labelledby={`${state.id}-title`}>
       <header>
         <span className="stand-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
         <h2 id={`${state.id}-title`}>{state.title}</h2>
         <p>{state.caption}</p>
       </header>
-      <div className="stand-plate">
+      <div className="stand-plate" style={embed ? {
+        "--stand-specimen-width": `${state.window?.width ?? state.box}px`,
+      } as CSSProperties : undefined}>
         {themes.map(theme => <Cell key={theme.id} state={state} theme={theme} />)}
       </div>
     </section>)}
-    <footer className="stand-footer">
+    {!embed && <footer className="stand-footer">
       <p>Hover, keyboard focus and press are shown by mirroring the component's own state rules onto the marked
         control{mirrored === null ? "" : ` (${mirrored} rules mirrored)`}; every control still answers the pointer and
         the keyboard. Each open menu has a small window of its own, because opening one menu closes any other on the
         same page.</p>
-    </footer>
+    </footer>}
   </main>
 }
 

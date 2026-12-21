@@ -26,9 +26,10 @@ for (const viewport of [390, 1280]) {
   test(`paint-only theme preserves fit at ${viewport}px`, async ({ page }) => {
     await page.setViewportSize({ width: viewport, height: 900 })
     await page.goto("/")
-    await page.evaluate(() => document.fonts.ready)
     const nav = page.getByRole("navigation", { name: "Workspace" })
     const rowLinks = nav.locator(".pn-row > li > a")
+    await expect(rowLinks.first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
     const trigger = nav.locator("button.pn-trigger")
     await expect(trigger).toHaveCount(viewport === 390 ? 1 : 0)
     const snapshot = () => rowLinks.evaluateAll(links => links.map(link => ({

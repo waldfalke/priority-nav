@@ -7,6 +7,7 @@ import { badgeSlots } from "./design-system-slots"
 import { destinations, icon } from "./destinations"
 import { Workbench } from "./workbench"
 import "./demo.css"
+import { ExampleSwitch, useEmbedHeight } from "./example-switch"
 
 const minWidth = 110
 const maxWidth = 850
@@ -39,28 +40,7 @@ function App() {
     return () => window.removeEventListener("hashchange", readHash)
   }, [libraryAccess])
 
-  useEffect(() => {
-    const root = demo.current
-    if (!embed || !root || window.parent === window) return
-
-    const reportHeight = () => {
-      // The embed can run on any origin. The message carries only its rendered height.
-      window.parent.postMessage({
-        type: "priority-nav:height",
-        height: Math.ceil(root.getBoundingClientRect().height),
-      }, "*")
-    }
-    const onMessage = (event: MessageEvent) => {
-      if (event.source === window.parent && event.data === "priority-nav:measure") reportHeight()
-    }
-    const observer = new ResizeObserver(reportHeight)
-    window.addEventListener("message", onMessage)
-    observer.observe(root, { box: "border-box" })
-    return () => {
-      window.removeEventListener("message", onMessage)
-      observer.disconnect()
-    }
-  }, [embed])
+  useEmbedHeight(demo, embed)
 
   useLayoutEffect(() => {
     const container = navigationSlot.current
@@ -102,6 +82,7 @@ function App() {
       <h1>One row.<br />Room for all of it.</h1>
       <p className="intro">Adaptive navigation that keeps the most important links within reach.</p>
     </>}
+    <ExampleSwitch active="demo" embed={embed} />
     <section className="instrument" aria-label="Interactive example">
       <div className="ruler-track" aria-hidden="true" />
       <div className="test-bed">
