@@ -15,9 +15,10 @@ built, and a reader who changes the behaviour should see its boundary before its
 
 ## How a form is read
 
-Each form opens with `contract_structure`, the part a validator reads. In it, every section and field has
-`required` (true, false, or a condition in words), a type, and limits where they apply. The rest of the form is
-guidance for the author: what each section is for, the rules, the anti-patterns, and an example.
+The validator selects a form by `file_suffix` and reads its `id` and `contract_structure`. The supplier
+form's `id` also determines where to check token coverage and defaults. `contract_structure` records
+`required` (true, false, or a condition in words), types and limits for sections and fields. The rest of the
+form explains each section, its authoring rules, anti-patterns and an example.
 
 Every contract starts with `ai_summary` or `usage`, so a reader gets most of what it needs from the first lines.
 It opens the rest only when the task needs it.
@@ -31,8 +32,8 @@ It opens the rest only when the task needs it.
 - each contract against the source, read from the files directly in `registry/` (not its subfolders):
   - every custom property under the supplier's `token_scope` that a contract names anywhere, in a value or a key, is
     declared in a stylesheet;
-  - every custom property the stylesheet declares under the supplier's `token_scope` has an entry of its own in
-    `tokens_used`;
+  - every custom property the stylesheet declares under the supplier's `token_scope` has an entry in
+    `tokens_used` or belongs to a family listed there (for example, `--pn-badge-*`);
   - a `default` stated in the supplier's `tokens_used` is the value the stylesheet declares;
   - every key of a contract's top-level `slots` section is a key of the component's `…Slots` type;
   - every entry of a contract's top-level `parts` list is a `data-slot` value in the markup;

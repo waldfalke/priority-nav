@@ -23,16 +23,17 @@
 // In code (.ts, .tsx; comments skipped), what is read:
 //   - inside string and template literals: hex colours, colour functions, easing functions, lengths and durations,
 //     with the same exceptions as in CSS;
-//   - a system colour string given to a colour property of a style object (outlineColor: "Highlight");
+//   - a system colour string immediately after a listed colour key and colon (outlineColor: "Highlight");
 //   - a non-zero number given to duration or delay;
-//   - a non-zero number as a setTimeout/setInterval delay, when nothing before it in the call holds parentheses:
+//   - a non-zero number as the last argument of a setTimeout/setInterval call, when nothing before it holds parentheses:
 //     setTimeout(close, 180) and setTimeout(x => y, 180) are read;
 //   - an opacity number other than 0 or 1;
-//   - a non-zero number given to a length property of a style object (width, padding, …), unless arithmetic follows.
+//   - a non-zero number after one of the length keys listed in scanCode (width, padding, …) and a colon, unless arithmetic follows.
 //   A template's ${…} is a measurement, not a hardcode.
 // In code, what is NOT read, so it passes:
-//   - a named colour inside a string ("red");
+//   - a named colour inside a string ("red"), or a system colour assigned with el.style.outlineColor = "Highlight";
 //   - a timer delay after a callback that holds parentheses: setTimeout(() => close(), 180);
+//   - a timer delay followed by more arguments: setTimeout(tick, 180, arg);
 //   - a duration given to Element.animate by position: el.animate(frames, 180).
 import fs from 'node:fs';
 import path from 'node:path';
