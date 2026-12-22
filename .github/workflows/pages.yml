@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Exclude local contract forms from the public tree
+        run: test -z "$(git ls-files -- contracts/meta/)"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
