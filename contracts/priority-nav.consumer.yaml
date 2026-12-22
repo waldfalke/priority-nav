@@ -25,7 +25,7 @@ api:
     - "items: readonly PriorityNavItem[]: the destinations, highest priority first"
     - "label: string: the landmark's accessible name"
   common_props:
-    - "fitPolicy: 'maximize-items' (default) keeps more items by compacting icon items; 'preserve-labels' keeps labels and hides instead"
+    - "fitPolicy: 'maximize-items' (default) fits more links using compact items. 'preserve-labels' keeps full labels, with a compact fallback for the first item or group when no full prefix fits."
     - "disclosure: 'text' | 'icon'"
     - "moreLabel, menuLabel: the trigger's name with some items in the row, and with none; translate both"
     - "showCurrentInOverflow: name the hidden current item on the trigger when its label fits"
@@ -39,7 +39,8 @@ gotchas:
   - "Only neighbours with the same non-empty group move together. Order groups and links by priority."
   - "A compact item needs compact: 'icon' and a non-null icon; a slot renderer alone does not make it compact."
   - "Slot renderers also run for the hidden probes: return the same content every time, nothing interactive and no element ids. A full link has no aria-label, so itemLabel must render readable text."
-  - "Give the nav width that can shrink (min-inline-size: 0 in flex and grid parents). Set spacing and type tokens on .pn-root, not on links, so the probes measure what is shown."
+  - "Give the nav width that can shrink (min-inline-size: 0 in flex and grid parents). Set spacing and type tokens on .pn-root so the controls and their probes inherit the same values."
+  - "Set the document or container lang to match the labels. Menu labels wrap with the icon beside the first line and the badge at its inline end. A very long unbreakable string can be clipped."
   - "On a page not themed with shadcn, your own --foreground, --popover, --accent, --border, --primary or --radius repaint the nav. Set the --pn-* tokens on .pn-root instead."
 
 recipes:
@@ -54,7 +55,7 @@ recipes:
         { id: "settings", href: "/settings", label: "Settings" },
       ]} />
   - name: "Icons that compact, with an icon trigger"
-    description: "Items with compact: 'icon' shrink to their icon before anything hides; the label stays the accessible name."
+    description: "With the default fit policy, items with compact: 'icon' and an icon can give up their visible labels to keep more links in the row. The compact link keeps its accessible name."
     code: |
       import { Inbox, Settings } from "lucide-react"
 
@@ -64,15 +65,16 @@ recipes:
         { id: "reports", href: "/reports", label: "Reports" },
       ]} />
   - name: "Keep labels, translate the trigger"
-    description: "preserve-labels hides an item instead of compacting it; both trigger names are translated."
+    description: "Set the language for the navigation labels and translate both trigger names. preserve-labels keeps full labels where possible."
     code: |
-      <PriorityNav label="Bereiche" fitPolicy="preserve-labels" moreLabel="Mehr" menuLabel="Menü" items={items} />
+      <div lang="de">
+        <PriorityNav label="Bereiche" fitPolicy="preserve-labels" moreLabel="Mehr" menuLabel="Menü" items={items} />
+      </div>
   - name: "Local overrides in a shadcn theme"
     description: "A shadcn theme already paints the nav; override a token on .pn-root only where this nav must differ."
     code: |
       .app-header .pn-root {
         --pn-gap: .5rem;          /* a fit input: the probes measure it too */
-        --pn-focus: var(--ring);  /* the host ring: below 3:1 on the current item */
       }
 
 not_supported:
@@ -102,7 +104,7 @@ theming:
 slots:
   itemIcon: { purpose: "Render an item's icon; mounted only when item.icon is non-null", accepts: "(item: PriorityNavItem) => ReactNode" }
   itemLabel: { purpose: "Render the full and panel label; it is the link's accessible name", accepts: "(item: PriorityNavItem) => ReactNode" }
-  itemBadge: { purpose: "Render a badge; hidden from assistive technology, its text is the link's description", accepts: "(badge: string | number, item: PriorityNavItem) => ReactNode" }
+  itemBadge: { purpose: "Render the visual badge. The item.badge value supplies the link's accessible description.", accepts: "(badge: string | number, item: PriorityNavItem) => ReactNode" }
   overflowIcon: { purpose: "Render the trigger's mark or menu icon", accepts: "(mode: 'text' | 'icon') => ReactNode" }
   overflowLabel: { purpose: "Render the trigger's label: moreLabel, menuLabel or the current item's label", accepts: "(label: string) => ReactNode" }
   overflowBadge: { purpose: "Render the mark on the trigger when a hidden item has a badge", accepts: "() => ReactNode" }

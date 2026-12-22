@@ -4,8 +4,9 @@ One row of navigation that shows as many destinations as its container can fit.
 A destination can shrink to an icon; whatever does not fit moves into a
 disclosure panel with its full label restored.
 
-[Resize the live demo](https://waldfalke.github.io/priority-nav/) ·
-[All states in four themes](https://waldfalke.github.io/priority-nav/?view=states)
+[Try the demo](https://waldfalke.github.io/priority-nav/) ·
+[Browse the 11 states](https://waldfalke.github.io/priority-nav/?view=states) ·
+[Compare light and dark examples](https://waldfalke.github.io/priority-nav/states.html)
 
 ## Install
 
@@ -37,25 +38,32 @@ import { Inbox } from "lucide-react"
 ```
 
 - `items` is in priority order. Each item needs a stable, unique `id`, an `href`
-  and a visible `label`. Set `current` on the item for the current page.
+  and a `label`. The label remains the accessible name when the item uses only an icon. Set `current` on the item for the current page.
 - `compact: "icon"` lets an item shrink to its icon when space runs short.
 - `moreLabel`, `menuLabel` and `dir` localize the disclosure and set direction.
-- `disclosure: "icon"` swaps the text disclosure for an icon button.
-- `fitPolicy`: `"maximize-items"` (default) keeps the most items by compacting
-  icon items first; `"preserve-labels"` keeps full labels and hides items
-  instead.
-- `showCurrentInOverflow` names the hidden current item on the trigger when its
-  label fits.
+- `disclosure: "icon"` uses an icon for the menu button. If
+  `showCurrentInOverflow` is enabled, the hidden current item's label takes
+  precedence when it fits.
+- `fitPolicy: "maximize-items"` (default) keeps as many destinations as fit,
+  using icons where needed. `"preserve-labels"` keeps full labels where
+  possible. If none fit, it tries the first item or group in compact form.
+- Set `lang` on the page or a containing element so the browser can hyphenate
+  long menu labels in that language.
 
 `contracts/priority-nav.consumer.yaml` lists every prop, the slots, recipes and
 the common mistakes.
 
 ## How it lays out
 
-The component keeps the longest prefix of `items` that fits, then gives the
-remaining space back to compact items, in priority order, so they show their
-labels again. "More" opens the hidden links. When no item fits, "Menu" opens the
-full list.
+The row always starts with the highest-priority items. Consecutive items with the
+same group stay together. With the default policy, the component fits as many
+items as it can, then restores full labels in priority order wherever space
+allows. “More” opens the hidden links. When the row has no links, “Menu”
+opens the full list.
+
+Menu links use their full text and wrap when space runs short. The icon
+stays next to the first line. A badge sits at the end of that line so
+later lines can use the space beneath it.
 
 A hidden, inert copy of the row supplies the rendered width of every link and of
 the disclosure trigger, including icons, labels, badges and padding. Resizing
@@ -158,14 +166,17 @@ without badge slots the registry supplies a default.
 
 ### Three contracts
 
-Each contract is a YAML file in `contracts/`, written for a reader who is about
-to use or change the component.
+Start with the consumer contract if you’re adding Priority Nav to an app.
+The supplier and behavioural contracts describe guarantees and implementation.
 
-| Contract | Answers | File |
-|---|---|---|
-| Supplier | what the component guarantees and how it is built: props, tokens with defaults, files | `contracts/priority-nav.contract.yaml` |
-| Consumer | how to use it: when to use it and when not, props, slots, common mistakes, the theming surface, recipes | `contracts/priority-nav.consumer.yaml` |
-| Behavioural | what it owns with no look applied: the fit, the disclosure, where focus goes, panel placement, motion, and what always holds | `contracts/priority-nav.behavior.yaml` |
+| Contract | What it covers |
+|---|---|
+| [Supplier](contracts/priority-nav.contract.yaml) | Props, tokens and defaults, markup, and browser support |
+| [Consumer](contracts/priority-nav.consumer.yaml) | Integration, customization and examples |
+| [Behavioural](contracts/priority-nav.behavior.yaml) | Fit policies, menu placement, focus and motion |
+
+[Sokolov notation (Russian)](contracts/priority-nav.notation.md) describes the
+same structure and interactions and shows how to verify them in a browser.
 
 Each contract follows a metacontract. The metacontracts define the shape of the
 three public contracts and live in the maintainer's local `contracts/meta/`.
@@ -179,7 +190,7 @@ three public contracts and live in the maintainer's local `contracts/meta/`.
 | Token tests | `npm test` (`tests/tokens.test.ts`) | a token that no longer resolves, with no theme, to the value it painted before; a host variable read by anything the fit measures; a token used but not declared |
 | Token reader tests | `npm test` (`tests/priority-nav-tokens.test.ts`) | a time, length or opacity the script misreads |
 | Layout tests | `npm test` (`tests/layout.test.ts`) | wrong fitting arithmetic, a split group, a wrong prefix |
-| Browser tests | `npm run test:browser` | overflow, focus and keyboard; the panel standing the token's distance from its trigger; each state on the states page showing what its caption says; a theme changing paint and never the fit; right-to-left |
+| Browser tests | `npm run test:browser` | Overflow, focus, menu placement, RTL, long labels, and switching between the demo and atlas |
 
 `npm test` runs the guard and unit tests. CI also runs the browser tests in
 Chromium, Firefox and WebKit.
@@ -195,18 +206,24 @@ each have tests that plant a fault and expect red:
 
 Both report a folder with nothing to read as unchecked, never as green.
 
-### States stand
+### Demo and atlas
 
-Use **Demo** and **States** on the same page. States shows each
-state in four themes side by side: shadcn light and dark, and no theme in light
-and dark. The states: current page, hover, keyboard focus, pressed, badge, icon
-only, overflow into More, current page inside More, menu open, right to left
-and long labels. Hover, focus and press are mirrored onto the control so they
-can be seen at rest. Open `?view=states` to link directly to the stand. The older
-`states.html` address still opens it. Use `?embed=combined` for both views without
-the site header and with automatic frame height. Pick a state to see its four
-themes. The older `?embed` address still shows only the demo. The browser
-tests read the same list, so a state added to the stand is checked.
+**Demo** lets you resize the navigation. **States** is an atlas of 11 examples,
+from hover and keyboard focus to an open menu and right-to-left layout.
+Switching views preserves the demo’s width and settings without reloading
+the page. The atlas at `?view=states` pairs short examples and shows
+the whole row where it matters. For a side-by-side comparison of light and
+dark with and without shadcn, open `states.html`. In the demo, selecting an
+icon-only menu button disables the option to show the current section’s name.
+
+The language menu offers English, Russian, German, Arabic, Simplified Chinese
+and Spanish. Use `lang` in a shared link, for example
+[`?view=states&lang=es`](https://waldfalke.github.io/priority-nav/?view=states&lang=es).
+
+To embed one view, use `?embed=demo` or `?embed=states`. Both report their
+rendered height to the host page. Existing links with `?embed` still open the
+demo. The `?embed=combined` view keeps the demo and the state-by-state theme
+comparison in one frame.
 
 ## Development
 
