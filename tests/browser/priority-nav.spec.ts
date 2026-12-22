@@ -196,7 +196,7 @@ test("starts with the available width and isolates the preview card from resizin
   expect((await page.locator(".workspace-header").boundingBox())!.width).toBeCloseTo(110, 1)
   expect((await card.boundingBox())!.width).toBe(fullCardWidth)
   expect(fullCardWidth).toBeGreaterThan(220)
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible()
 
   await page.setViewportSize({ width: 507, height: 518 })
   await expect.poll(async () => Number(await slider.getAttribute("max"))).toBeGreaterThan(400)
@@ -218,7 +218,7 @@ test("holds the press feedback until a touch finishes or is cancelled", async ({
     await expect(button).not.toHaveAttribute("data-pn-pressed", "")
   }
   await expect(page.getByRole("button", { name: "Long labels" })).toHaveAttribute("aria-pressed", "false")
-  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveAttribute("aria-expanded", "false")
 })
 
 
@@ -298,7 +298,7 @@ test("updates a React-driven width even without a row resize notification", asyn
   await expect(page.locator(".workspace-title")).toHaveText("Workspace preferences")
 
   await width(page, 110)
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible()
 })
 
 test("switches between text and the animated accessible icon in both demos", async ({ page }) => {
@@ -310,7 +310,7 @@ test("switches between text and the animated accessible icon in both demos", asy
     await width(page, 110)
     const menu = page.getByRole("button", { name: "Menu", exact: true })
     await expect(menu).toHaveText("Menu")
-    const toggle = page.getByRole("button", { name: "Icon trigger" })
+    const toggle = page.getByRole("button", { name: "Icon-only menu button" })
     await toggle.click()
     await expect(menu).toHaveText("")
     const box = (await menu.boundingBox())!
@@ -334,7 +334,7 @@ test("keeps More inside either viewport edge when its menu is wider than the row
   await page.setViewportSize({ width: 324, height: 518 })
   await page.goto("/?embed")
   for (const [mode, size] of [["text", 156], ["icon", 119]] as const) {
-    if (mode === "icon") await page.getByRole("button", { name: "Icon trigger" }).click()
+    if (mode === "icon") await page.getByRole("button", { name: "Icon-only menu button" }).click()
     await width(page, size)
     const more = page.getByRole("button", { name: "More", exact: true })
     const menu = page.locator(".pn-panel")
@@ -407,10 +407,21 @@ test("keeps the disclosure on one line and shows the current section when it fit
   await width(page, 210)
   const nav = page.getByRole("navigation", { name: "Workspace" })
   const trigger = nav.locator("[data-slot=overflow-trigger]")
-  await expect(trigger.locator("[data-slot=overflow-label]")).toHaveText("Settings")
+  const label = trigger.locator("[data-slot=overflow-label]")
+  const current = page.getByRole("checkbox", { name: /Show the current section/ })
+  const iconOnly = page.getByRole("button", { name: "Icon-only menu button" })
+  await expect(label).toHaveText("Settings")
+  await iconOnly.click()
+  await expect(label).toHaveCount(0)
+  await expect(trigger).toHaveAccessibleName(/^(Menu|More)$/)
+  await expect(current).toBeDisabled()
+  await expect(current).not.toBeChecked()
+  await iconOnly.click()
+  await expect(current).toBeEnabled()
+  await expect(current).toBeChecked()
+  await expect(label).toHaveText("Settings")
   await width(page, 110)
   await expect(trigger).toHaveAccessibleName("Menu")
-  const label = trigger.locator("[data-slot=overflow-label]")
   await expect(label).toHaveText("Menu")
   expect(await label.evaluate(element => {
     const text = document.createRange()
@@ -427,31 +438,31 @@ test("keeps the disclosure on one line and shows the current section when it fit
 })
 
 test("holds the open menu through growth and removes a revoked link immediately", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 850 })
-  await page.goto("/#library")
-  await page.getByRole("checkbox", { name: /Keep the open menu stable/ }).check()
-  await width(page, 110)
-  const nav = page.getByRole("navigation", { name: "Workspace" })
-  await nav.locator("[data-slot=overflow-trigger]").click()
-  const menu = nav.locator(".pn-panel")
-  await expect(menu.getByRole("link", { name: "Library", exact: true })).toBeVisible()
-  await page.setViewportSize({ width: 1280, height: 850 })
-  await page.getByRole("slider").evaluate(slider => {
-    const input = slider as HTMLInputElement
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, input.max)
-    input.dispatchEvent(new Event("input", { bubbles: true }))
+  await page.setViewportSize({ width: 980, height: 850 })
+  await page.goto("/tests/browser/fixtures/clipping-host.html?hold#section-1")
+  const grid = page.locator("#grid")
+  await grid.evaluate(element => {
+    element.style.setProperty("--inspector-width", "790px")
+    element.setAttribute("data-inspector", "")
   })
-  await expect(menu.getByRole("link", { name: "Library", exact: true })).toBeVisible()
-  await menu.getByRole("link", { name: "Library", exact: true }).dispatchEvent("pointerdown", { isPrimary: true, button: 0 })
-  await page.getByRole("button", { name: "Remove Library" }).evaluate((element: HTMLButtonElement) => element.click())
-  await expect(nav.getByRole("link", { name: "Library", exact: true })).toHaveCount(0)
-  const settings = nav.getByRole("link", { name: "Settings", exact: true })
-  await expect(settings).toBeVisible()
-  await settings.dispatchEvent("click", { detail: 1, button: 0 })
-  await expect(page).toHaveURL(/#overview$/)
-  await settings.focus()
+  const nav = page.getByRole("navigation", { name: "External host" })
+  await nav.getByRole("button", { name: "Menu", exact: true }).click()
+  const menu = nav.locator(".pn-panel")
+  const revoked = menu.getByRole("link", { name: "Section 5", exact: true })
+  await expect(revoked).toBeVisible()
+  await grid.evaluate(element => element.removeAttribute("data-inspector"))
+  await expect.poll(() => page.locator("#nav-column").evaluate(element => element.clientWidth)).toBe(900)
+  await expect(revoked).toBeVisible()
+  await revoked.dispatchEvent("pointerdown", { isPrimary: true, button: 0 })
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent("revoke-section", { detail: "section-5" })))
+  await expect(nav.getByRole("link", { name: "Section 5", exact: true })).toHaveCount(0)
+  const next = nav.getByRole("link", { name: "Section 6", exact: true })
+  await expect(next).toBeVisible()
+  await next.dispatchEvent("click", { detail: 1, button: 0 })
+  await expect(page).toHaveURL(/#section-1$/)
+  await next.focus()
   await page.keyboard.press("Enter")
-  await expect(page).toHaveURL(/#settings$/)
+  await expect(page).toHaveURL(/#section-6$/)
 })
 
 for (const [url, viewportWidth] of [["/", 390], ["/", 1280], ["/?embed", 390], ["/?embed", 1280]] as const) {

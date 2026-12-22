@@ -1,24 +1,82 @@
-import { useEffect, type RefObject } from "react"
+import { useEffect, useId, type MouseEvent, type RefObject } from "react"
+import { copy, languages, linkWithLanguage, locale } from "./content"
 import "./example-switch.css"
+
+function languageUrl(code: string) {
+  const url = new URL(location.href)
+  if (code === "en") url.searchParams.delete("lang")
+  else url.searchParams.set("lang", code)
+  return url.href
+}
+
+function LanguagePicker() {
+  const id = useId()
+  const labelId = `${id}-label`
+  const valueId = `${id}-value`
+  const supported = typeof HTMLElement.prototype.showPopover === "function"
+    && CSS.supports("position-area", "block-end span-inline-start")
+  const triggerContent = <>
+    <bdi id={valueId} lang={locale}>{languages[locale]}</bdi>
+    <svg className="language-chevron" aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="none">
+      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </>
+  const options = Object.entries(languages).map(([code, name]) => <li key={code}>
+    {code === locale && supported ? <button type="button" aria-current="true" popoverTarget={id} popoverTargetAction="hide">
+      <bdi lang={code}>{name}</bdi><span aria-hidden="true">✓</span>
+    </button> : <a href={languageUrl(code)} hrefLang={code} tabIndex={0} aria-current={code === locale || undefined}>
+      <bdi lang={code}>{name}</bdi>
+    </a>}
+  </li>)
+
+  return <div className="demo-language">
+    <span id={labelId}>{copy.language}</span>
+    {supported ? <>
+      <button type="button" className="language-trigger" popoverTarget={id} aria-labelledby={`${labelId} ${valueId}`}>
+        {triggerContent}
+      </button>
+      <ul id={id} className="language-menu" popover="auto" tabIndex={-1} aria-labelledby={labelId}>{options}</ul>
+    </> : <details className="language-disclosure">
+      <summary className="language-trigger" aria-labelledby={`${labelId} ${valueId}`}>{triggerContent}</summary>
+      <ul className="language-menu" aria-labelledby={labelId}>{options}</ul>
+    </details>}
+  </div>
+}
 
 export function ExampleHeader() {
   return <>
     <header className="masthead">
-      <a className="masthead-name" href="./">Priority Nav</a>
-      <a href="https://github.com/waldfalke/priority-nav">GitHub <span aria-hidden="true">↗</span></a>
+      <a className="masthead-name" href={linkWithLanguage("./")}>Priority Nav</a>
+      <div className="masthead-actions">
+        <LanguagePicker />
+        <a href="https://github.com/waldfalke/priority-nav">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
     </header>
-    <h1>One row.<br />Room for all of it.</h1>
-    <p className="intro">Adaptive navigation that keeps the most important links within reach.</p>
+    <h1>{copy.home}</h1>
+    <p className="intro">{copy.intro}</p>
   </>
 }
 
-export function ExampleSwitch({ active, embed }: { active: "demo" | "states"; embed: boolean }) {
+export type ExampleView = "demo" | "states"
+
+export function ExampleSwitch({ active, embed, onNavigate }: {
+  active: ExampleView
+  embed: boolean
+  onNavigate: (view: ExampleView, href: string) => void
+}) {
   const demo = embed ? "./?embed=combined" : "./"
   const states = embed ? "./?embed=combined&view=states" : "./?view=states"
+  const navigate = (event: MouseEvent<HTMLAnchorElement>, view: ExampleView) => {
+    if (event.button !== 0 || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    event.preventDefault()
+    onNavigate(view, event.currentTarget.href)
+  }
 
-  return <nav className="choice-button example-switch" aria-label="Priority Nav examples">
-    <a className="label-switch" href={demo} aria-current={active === "demo" ? "page" : undefined}>Demo</a>
-    <a className="label-switch" href={states} aria-current={active === "states" ? "page" : undefined}>States</a>
+  return <nav className="choice-button example-switch" aria-label={copy.views}>
+    <a className="label-switch" href={linkWithLanguage(demo)} aria-current={active === "demo" ? "page" : undefined}
+      onClick={event => navigate(event, "demo")}>{copy.demo}</a>
+    <a className="label-switch" href={linkWithLanguage(states)} aria-current={active === "states" ? "page" : undefined}
+      onClick={event => navigate(event, "states")}>{copy.states}</a>
   </nav>
 }
 

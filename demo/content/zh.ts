@@ -1,0 +1,26 @@
+import type { Copy } from "./en"
+
+export const zh: Copy = {
+  language: "语言", home: "一行，自适应导航",
+  intro: "空间变窄时，重要入口仍留在导航栏，其余链接收进菜单。",
+  views: "Priority Nav 示例", demo: "演示", states: "状态",
+  workspace: "工作区", more: "更多", menu: "菜单", width: "导航栏宽度",
+  example: "交互示例", tryThis: "缩窄导航栏，在菜单中找到「设置」。",
+  settings: "演示设置", appearance: "标签和菜单按钮",
+  long: "长标签", icon: "仅显示菜单图标", fit: "一行内显示什么",
+  items: "显示更多项目", labels: "保留标签",
+  current: "在菜单按钮上显示当前栏目",
+  currentHint: "链接移入菜单后，如果按钮放得下，就显示栏目名称。",
+  stable: "保持已打开菜单的内容", stableHint: "打开菜单，再调整导航栏宽度。",
+  dot: "用圆点提示隐藏的通知", dotHint: "收件箱移入菜单后，按钮上会出现圆点。",
+  group: "将项目和数据分析分为一组", groupHint: "两个链接会一起移入菜单。",
+  keyboard: "按 Tab 将焦点移到链接上。按 ← 缩窄导航栏，按 → 加宽。焦点仍留在同一个链接上。",
+  search: "搜索示例（英语）", install: "安装与使用",
+  atlas: "导航状态图览", controls: "导航元素", rows: "导航栏与菜单", default: "默认",
+  stateExamples: "状态示例", allThemes: "浅色和深色状态",
+  themesHint: "每个示例的宽度固定。所有状态都展示浅色和深色版本，并对照是否使用 shadcn 主题。",
+  scrollHint: "横向滚动查看完整示例", state: "状态", all: "全部",
+  allStates: "所有状态", stateList: "状态列表", preview: "预览",
+  light: "浅色", dark: "深色", unthemed: "无主题", newBadge: "新",
+  stateFooter: "悬停、焦点和按下均使用组件自身的样式。控件仍可操作，每个打开的菜单都有独立的框架。",
+}

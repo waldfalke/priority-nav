@@ -169,7 +169,7 @@
 .pn-row > .pn-disclosure:only-child .pn-panel:not([data-pn-top-layer]) { inset-inline: 0 auto; }
 .pn-panel[data-pn-top-layer] { position: fixed; inset: auto; margin: 0; }
 
-.pn-panel .pn-link { display: flex; justify-content: flex-start; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.pn-panel .pn-link { display: flex; justify-content: flex-start; white-space: normal; text-align: start; }
 .pn-exit-layer { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .pn-ruler {
   position: absolute;
@@ -190,6 +190,8 @@
 
 /* Align the glyph to the first line when a menu label wraps. */
 .pn-panel-content { display: flex; align-items: baseline; gap: var(--pn-control-gap); min-inline-size: 0; }
+.pn-panel-text { display: flow-root; min-inline-size: 0; hyphens: auto; overflow: hidden; text-overflow: ellipsis; }
+.pn-panel-text .pn-badge { float: inline-end; margin-inline-start: var(--pn-control-gap); }
 .pn-panel .pn-icon { display: inline-block; block-size: auto; line-height: inherit; }
 .pn-panel .pn-icon > svg { block-size: var(--pn-icon-size); vertical-align: middle; }
 /* A browser without the cap unit keeps middle. */

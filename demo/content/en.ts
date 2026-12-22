@@ -1,0 +1,26 @@
+export const en = {
+  language: "Language", home: "One row. Room for all of it.",
+  intro: "Adaptive navigation that keeps the most important links within reach.",
+  views: "Priority Nav examples", demo: "Demo", states: "States",
+  workspace: "Workspace", more: "More", menu: "Menu", width: "Navigation width",
+  example: "Interactive example", tryThis: "Narrow the bar and find Settings in the menu.",
+  settings: "Comparison settings", appearance: "Labels and menu button",
+  long: "Long labels", icon: "Icon-only menu button", fit: "What fits in the row",
+  items: "More items", labels: "Keep labels",
+  current: "Show the current section on the menu button",
+  currentHint: "When its link moves off the row, the name takes the place of the menu icon.",
+  stable: "Keep the open menu stable", stableHint: "Open the menu, then drag the width slider.",
+  dot: "Show a dot for hidden notifications", dotHint: "Watch the menu button when Inbox moves out of the row.",
+  group: "Group Projects and Analytics", groupHint: "Both links move into the menu together.",
+  keyboard: "Tab to a navigation link, then press ← to shrink the panel or → to expand it. The focus stays with the link as it moves.",
+  search: "Search example (English)", install: "Install and use",
+  atlas: "Navigation states", controls: "Navigation controls", rows: "Rows and menus", default: "Default",
+  stateExamples: "State examples", allThemes: "Every state, every theme",
+  themesHint: "Each navigation fits a box of fixed width. Every state is shown in light and dark, with and without the shadcn theme.",
+  scrollHint: "Scroll sideways to see the full preview", state: "State", all: "All",
+  allStates: "All states", stateList: "State list", preview: "preview",
+  light: "light", dark: "dark", unthemed: "No theme", newBadge: "New",
+  stateFooter: "Hover, focus and press use the component’s own styles. The controls remain interactive. Each open menu has its own frame.",
+}
+
+export type Copy = typeof en

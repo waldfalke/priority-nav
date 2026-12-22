@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { touchPressHandlers } from "../registry/priority-nav"
+import { copy, locale, direction } from "./content"
+import { atlasText } from "./content/states"
 import { states } from "./states-data"
 
 export function StatePicker({ selected, onSelect }: { selected: number; onSelect: (index: number) => void }) {
@@ -15,8 +17,9 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
   useEffect(() => {
     const track = row.current!
     const readEdges = () => {
-      const start = track.scrollLeft > 1
-      const end = track.scrollWidth - track.clientWidth - track.scrollLeft > 1
+      const offset = Math.abs(track.scrollLeft)
+      const start = offset > 1
+      const end = track.scrollWidth - track.clientWidth - offset > 1
       setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end })
     }
     const wheel = (event: WheelEvent) => {
@@ -24,7 +27,7 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
       const before = track.scrollLeft
       const units = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? track.clientWidth : 1
-      track.scrollLeft += event.deltaY * units
+      track.scrollLeft += event.deltaY * units * (direction === "rtl" ? -1 : 1)
       if (track.scrollLeft !== before) event.preventDefault()
     }
     const resize = new ResizeObserver(readEdges)
@@ -90,30 +93,30 @@ export function StatePicker({ selected, onSelect }: { selected: number; onSelect
       toggle.current?.focus()
     }
   }}>
-    <h2 id={title}>State</h2>
+    <h2 id={title}>{copy.state}</h2>
     <div className="state-picker">
-      <button ref={toggle} type="button" className="label-switch state-picker-toggle" aria-label="All states"
+      <button ref={toggle} type="button" className="label-switch state-picker-toggle" aria-label={copy.allStates}
         aria-expanded={open} aria-controls={menuId} {...touchPressHandlers} onClick={event => {
           event.currentTarget.focus({ preventScroll: true })
           setPlacement(undefined)
           setOpen(previous => !previous)
         }}>
-        All <span aria-hidden="true">▾</span>
+        {copy.all} <span aria-hidden="true">▾</span>
       </button>
-      <div ref={menu} id={menuId} className="state-list" role="group" aria-label="State list" hidden={!open}
+      <div ref={menu} id={menuId} className="state-list" role="group" aria-label={copy.stateList} hidden={!open}
         data-placement={placement?.above ? "above" : undefined}
         style={placement ? { maxBlockSize: `min(31rem, ${placement.room}px)` } : undefined}>
         {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
           aria-pressed={selected === index} {...touchPressHandlers}
           onClick={() => choose(index)}>
-          <span>{state.title}</span>{selected === index && <span aria-hidden="true">✓</span>}
+          <span>{locale === "en" ? state.title : atlasText(locale, state.id)[0]}</span>{selected === index && <span aria-hidden="true">✓</span>}
         </button>)}
       </div>
       <div className="state-pills" data-edge-start={edges.start} data-edge-end={edges.end}>
         <div className="state-pill-track" ref={row} role="group" aria-labelledby={title}>
           {states.map((state, index) => <button key={state.id} type="button" className="label-switch"
             data-state-index={index} aria-pressed={selected === index} {...touchPressHandlers}
-            onClick={() => choose(index)}>{state.title}</button>)}
+            onClick={() => choose(index)}>{locale === "en" ? state.title : atlasText(locale, state.id)[0]}</button>)}
         </div>
       </div>
     </div>
