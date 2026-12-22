@@ -310,7 +310,7 @@ test("switches between text and the animated accessible icon in both demos", asy
     await width(page, 110)
     const menu = page.getByRole("button", { name: "Menu", exact: true })
     await expect(menu).toHaveText("Menu")
-    const toggle = page.getByRole("button", { name: "Icon trigger" })
+    const toggle = page.getByRole("button", { name: "Icon-only menu button" })
     await toggle.click()
     await expect(menu).toHaveText("")
     const box = (await menu.boundingBox())!
@@ -334,7 +334,7 @@ test("keeps More inside either viewport edge when its menu is wider than the row
   await page.setViewportSize({ width: 324, height: 518 })
   await page.goto("/?embed")
   for (const [mode, size] of [["text", 156], ["icon", 119]] as const) {
-    if (mode === "icon") await page.getByRole("button", { name: "Icon trigger" }).click()
+    if (mode === "icon") await page.getByRole("button", { name: "Icon-only menu button" }).click()
     await width(page, size)
     const more = page.getByRole("button", { name: "More", exact: true })
     const menu = page.locator(".pn-panel")

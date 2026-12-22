@@ -5,7 +5,7 @@ export const en = {
   workspace: "Workspace", more: "More", menu: "Menu", width: "Navigation width",
   example: "Interactive example", tryThis: "Narrow the bar and find Settings in the menu.",
   settings: "Comparison settings", appearance: "Labels and menu button",
-  long: "Long labels", icon: "Icon trigger", fit: "What fits in the row",
+  long: "Long labels", icon: "Icon-only menu button", fit: "What fits in the row",
   items: "More items", labels: "Keep labels",
   current: "Show the current section on the menu button",
   currentHint: "When its link moves off the row, the name takes the place of the menu icon.",

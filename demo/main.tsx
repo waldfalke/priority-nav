@@ -86,7 +86,7 @@ function App() {
           <div className="demo-options" role="group" aria-labelledby="appearance-label">
             <button type="button" className="label-switch" aria-pressed={long} {...touchPressHandlers}
               onClick={() => setLong(previous => !previous)}>{copy.long}</button>
-            <button type="button" className="label-switch" aria-label={copy.icon} aria-pressed={disclosure === "icon"}
+            <button type="button" className="label-switch" aria-pressed={disclosure === "icon"}
               {...touchPressHandlers} onClick={() => setDisclosure(previous => previous === "icon" ? "text" : "icon")}>{copy.icon}</button>
           </div>
         </div>
