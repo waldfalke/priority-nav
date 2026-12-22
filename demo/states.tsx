@@ -197,9 +197,6 @@ export function StateGallery({ embedded }: { embedded: boolean }) {
       <Heading className="stand-gallery-title" id="stand-gallery-title">{copy.atlas}</Heading>
     </header>
     <StateAtlas />
-    {!embedded && <div className="stand-atlas-links">
-      <a href={linkWithLanguage("./states.html")}>{copy.allThemes}</a>
-    </div>}
   </section>
 }
 

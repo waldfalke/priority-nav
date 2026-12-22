@@ -5,7 +5,7 @@ import "@fontsource-variable/dm-sans"
 import "@fontsource/space-mono/latin-400.css"
 import { badgeSlots } from "./design-system-slots"
 import { destinationsFor, icon } from "./destinations"
-import { applyDocumentLanguage, copy, direction, locale } from "./content"
+import { applyDocumentLanguage, copy, direction, linkWithLanguage, locale } from "./content"
 import { Workbench } from "./workbench"
 import "./demo.css"
 import { ExampleHeader, ExampleSwitch, useEmbedHeight, type ExampleView } from "./example-switch"
@@ -76,7 +76,6 @@ function Demo({ active }: { active: boolean }) {
   })), [long, selected, groupLinks])
 
   const destination = destinations.find(item => item.id === selected)!
-  const repo = "https://github.com/waldfalke/priority-nav"
 
   const widthControl = (
     <div className="instrument-controls" ref={widthControls}>
@@ -152,11 +151,6 @@ function Demo({ active }: { active: boolean }) {
       {sharedLayout && settings}
     </section>
     {!sharedLayout && settings}
-    {!embed && <footer className="demo-footer">
-      <p>{copy.keyboard}</p>
-      <a href="?workspace">{copy.search}</a>
-      <a href={repo + "#install"}>{copy.install} <span aria-hidden="true">↗</span></a>
-    </footer>}
   </div>
 }
 
@@ -187,6 +181,13 @@ function App() {
     {(!embed || combined) && <ExampleSwitch active={view} embed={embed} onNavigate={navigate} />}
     {!gallery && <Demo active={view === "demo"} />}
     {view === "states" && (combined ? <StateComparison picker /> : <StateGallery embedded={gallery} />)}
+    {!embed && <footer className="demo-footer">
+      {view === "demo" ? <>
+        <p>{copy.keyboard}</p>
+        <a href="?workspace">{copy.search}</a>
+      </> : <a href={linkWithLanguage("./states.html")}>{copy.allThemes}</a>}
+      <a href="https://github.com/waldfalke/priority-nav#install">{copy.install} <span aria-hidden="true">↗</span></a>
+    </footer>}
   </main>
 }
 

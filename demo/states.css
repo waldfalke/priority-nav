@@ -10,7 +10,6 @@
 .stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
 .stand-gallery-title { margin: 0; font-size: var(--example-title); line-height: 24px; letter-spacing: normal; }
 .stand-matrix-back { margin-block-end: var(--example-gap); }
-.stand-atlas-links { padding: var(--example-inset); }
 .stand-atlas { display: grid; gap: calc(var(--example-inset) + 12px); }
 .atlas-group { display: grid; gap: var(--example-gap); min-inline-size: 0; }
 .atlas-group > h2 { margin: 0; font-size: 1rem; line-height: 20px; }
