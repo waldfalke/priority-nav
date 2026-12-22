@@ -14,7 +14,6 @@ export const zh: Copy = {
   stable: "保持已打开菜单的内容", stableHint: "打开菜单，再调整导航栏宽度。",
   dot: "用圆点提示隐藏的通知", dotHint: "收件箱移入菜单后，按钮上会出现圆点。",
   group: "将项目和数据分析分为一组", groupHint: "两个链接会一起移入菜单。",
-  remove: "移除资料库", restore: "恢复资料库",
   keyboard: "按 Tab 将焦点移到链接上。按 ← 缩窄导航栏，按 → 加宽。焦点仍留在同一个链接上。",
   search: "搜索示例（英语）", install: "安装与使用",
   atlas: "导航状态图览", controls: "导航元素", rows: "导航栏与菜单", default: "默认",

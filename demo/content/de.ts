@@ -14,7 +14,6 @@ export const de: Copy = {
   stable: "Offenes Menü stabil halten", stableHint: "Öffnen Sie das Menü und ändern Sie die Breite.",
   dot: "Punkt für verdeckte Benachrichtigungen", dotHint: "Sobald das Postfach ins Menü wandert, erscheint ein Punkt.",
   group: "Projekte und Auswertungen gruppieren", groupHint: "Beide Links wandern gemeinsam ins Menü.",
-  remove: "Materialsammlung ausblenden", restore: "Materialsammlung einblenden",
   keyboard: "Mit Tab zu einem Link wechseln. Mit ← wird die Leiste schmaler, mit → breiter. Der Fokus bleibt beim selben Link.",
   search: "Suchbeispiel (Englisch)", install: "Installation und Verwendung",
   atlas: "Zustandsübersicht", controls: "Navigationselemente", rows: "Leiste und Menü", default: "Normal",

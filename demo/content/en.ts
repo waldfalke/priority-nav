@@ -12,7 +12,6 @@ export const en = {
   stable: "Keep the open menu stable", stableHint: "Open the menu, then drag the width slider.",
   dot: "Show a dot for hidden notifications", dotHint: "Watch the menu button when Inbox moves out of the row.",
   group: "Group Projects and Analytics", groupHint: "Both links move into the menu together.",
-  remove: "Remove Library", restore: "Restore Library",
   keyboard: "Tab to a navigation link, then press ← to shrink the panel or → to expand it. The focus stays with the link as it moves.",
   search: "Search example (English)", install: "Install and use",
   atlas: "Navigation states", controls: "Navigation controls", rows: "Rows and menus", default: "Default",

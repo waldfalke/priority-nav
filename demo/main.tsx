@@ -29,7 +29,6 @@ function App() {
   const [holdMenu, setHoldMenu] = useState(false)
   const [showBadge, setShowBadge] = useState(true)
   const [groupLinks, setGroupLinks] = useState(false)
-  const [libraryAccess, setLibraryAccess] = useState(true)
   const navigationSlot = useRef<HTMLDivElement>(null)
   const widthControls = useRef<HTMLDivElement>(null)
   const demo = useRef<HTMLElement>(null)
@@ -39,11 +38,11 @@ function App() {
   useEffect(() => {
     const readHash = () => {
       const match = destinations.find(item => "#" + item.id === location.hash)?.id
-      setSelected(match && (libraryAccess || match !== "library") ? match : "overview")
+      setSelected(match ?? "overview")
     }
     window.addEventListener("hashchange", readHash)
     return () => window.removeEventListener("hashchange", readHash)
-  }, [libraryAccess])
+  }, [])
 
   useEmbedHeight(demo, embed)
 
@@ -65,18 +64,10 @@ function App() {
     compact: ["overview", "projects", "inbox"].includes(item.id) ? "icon" : undefined,
     current: selected === item.id, badge: item.badge,
     group: groupLinks && ["projects", "analytics"].includes(item.id) ? "workstreams" : undefined,
-  })).filter(item => libraryAccess || item.id !== "library"), [long, selected, groupLinks, libraryAccess])
+  })), [long, selected, groupLinks])
 
   const destination = destinations.find(item => item.id === selected)!
   const repo = "https://github.com/waldfalke/priority-nav"
-
-  function toggleLibrary() {
-    if (libraryAccess && selected === "library") {
-      setSelected("overview")
-      location.hash = "overview"
-    }
-    setLibraryAccess(!libraryAccess)
-  }
 
   const sharedLayout = !embed || combined || query.get("embed") === "demo"
   const widthControl = (
@@ -116,9 +107,6 @@ function App() {
           <span>{copy.dot}<small>{copy.dotHint}</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={groupLinks} onChange={event => setGroupLinks(event.currentTarget.checked)} />
           <span>{copy.group}<small>{copy.groupHint}</small></span></label>
-      </div>
-      <div className="demo-data">
-        <button type="button" className="label-switch" onClick={toggleLibrary}>{libraryAccess ? copy.remove : copy.restore}</button>
       </div>
     </section>
   )
