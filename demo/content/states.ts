@@ -3,6 +3,19 @@ import type { Locale } from "./index"
 
 type Example = readonly [title: string, caption: string]
 const states: Record<Locale, Record<StateId, Example>> = {
+  es: {
+    current: ["Sección actual", "El enlace activo queda marcado tanto en la barra como en el menú."],
+    hover: ["Al pasar el cursor", "Cambia el fondo y el control mantiene su tamaño."],
+    focus: ["Foco del teclado", "Al llegar al enlace con Tab, aparece un contorno."],
+    pressed: ["Pulsado", "El fondo del botón Más cambia mientras lo mantienes pulsado."],
+    badge: ["Contador", "El ancho del enlace incluye el contador."],
+    "icon-only": ["Solo iconos", "Las etiquetas ceden sitio a los iconos y el contador sigue visible."],
+    overflow: ["Enlaces en «Más»", "Los enlaces que no caben pasan a «Más». Un punto indica que hay notificaciones."],
+    "current-hidden": ["Sección actual en «Más»", "El fondo del botón indica que la sección actual está dentro del menú."],
+    "menu-open": ["Menú abierto", "Cuando no cabe ningún enlace en la barra, «Menú» abre la lista completa."],
+    rtl: ["De derecha a izquierda", "En el ejemplo en árabe, los primeros enlaces están a la derecha y el botón del menú queda a la izquierda."],
+    "long-labels": ["Etiquetas largas", "Las etiquetas del menú ocupan varias líneas y los iconos se alinean con la primera."],
+  },
   en: {
     current: ["Current page", "The active link stays marked in the row or menu."],
     hover: ["Hover", "The background changes. The control keeps its size."],

@@ -4,6 +4,14 @@ type DestinationText = readonly [label: string, longLabel: string, description: 
 type Destinations = readonly [DestinationText, DestinationText, DestinationText, DestinationText, DestinationText, DestinationText]
 
 export const destinationText: Record<Locale, Destinations> = {
+  es: [
+    ["Resumen", "Resumen del espacio de trabajo", "Tareas y novedades del equipo."],
+    ["Proyectos", "Proyectos y líneas de trabajo", "Consulta los proyectos en curso."],
+    ["Análisis", "Informes e indicadores", "Consulta los informes del equipo."],
+    ["Biblioteca", "Plantillas y documentación", "Recursos que comparte el equipo."],
+    ["Bandeja de entrada", "Mensajes y notificaciones", "Revisa los mensajes y avisos pendientes."],
+    ["Ajustes", "Ajustes del espacio de trabajo", "Cambia las preferencias del espacio de trabajo."],
+  ],
   en: [
     ["Overview", "Workspace overview", "A quick view of everything happening in the workspace."],
     ["Projects", "Projects and workstreams", "Find the work your team is doing now."],

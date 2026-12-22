@@ -1,26 +1,51 @@
 import { expect, test } from "@playwright/test"
 import { states, themes } from "../../demo/states-data"
 
-test("the public page switches between Demo and States, and keeps old links working", async ({ page }) => {
+test("the public page switches between Demo and States in the same document and keeps old links working", async ({ page }) => {
   await page.goto("/")
   const views = page.getByRole("navigation", { name: "Priority Nav examples" })
   const demo = views.getByRole("link", { name: "Demo", exact: true })
   const stand = views.getByRole("link", { name: "States", exact: true })
+  const slider = page.getByRole("slider", { name: "Navigation width" })
+  const long = page.getByRole("button", { name: "Long labels", exact: true })
   await expect(demo).toHaveAttribute("aria-current", "page")
-  await expect(page.getByRole("slider", { name: "Navigation width" })).toBeVisible()
+  await expect(slider).toBeVisible()
+  await page.locator(".masthead").evaluate(element => element.setAttribute("data-test-mount", "original"))
+  await slider.fill("310")
+  await long.click()
+  const workspace = page.getByRole("navigation", { name: "Workspace", exact: true })
+  await workspace.locator("[data-slot=overflow-trigger]").click()
+  await workspace.getByRole("link", { name: "Workspace preferences", exact: true }).click()
+  await workspace.locator("[data-slot=overflow-trigger]").click()
   await stand.click()
   await expect(page).toHaveURL(/\/\?view=states$/)
   await expect(stand).toHaveAttribute("aria-current", "page")
-  await expect(page.locator(".stand-state")).toHaveCount(states.length)
-  await expect(page.locator(".stand-cell")).toHaveCount(states.length * themes.length)
+  await expect(page.locator("[data-atlas-example]")).toHaveCount(states.length + 1)
+  await expect(page.locator(".stand-viewport")).toHaveCount(0)
+  await expect(page.locator(".masthead")).toHaveAttribute("data-test-mount", "original")
   await expect(page.getByRole("slider")).toHaveCount(0)
   await demo.click()
   await expect(demo).toHaveAttribute("aria-current", "page")
-  await expect(page.getByRole("slider", { name: "Navigation width" })).toBeVisible()
+  await expect(page).toHaveURL(/#settings$/)
+  await expect(slider).toHaveValue("310")
+  await expect(long).toHaveAttribute("aria-pressed", "true")
+  await expect(page.locator(".workspace-title")).toHaveText("Workspace preferences")
+  await expect(workspace.locator("[data-slot=overflow-trigger]")).toHaveAttribute("aria-expanded", "false")
+  await page.goBack()
+  await expect(stand).toHaveAttribute("aria-current", "page")
+  await page.goForward()
+  await expect(demo).toHaveAttribute("aria-current", "page")
+  await expect(slider).toHaveValue("310")
 
   await page.goto("/states.html")
-  await expect(stand).toHaveAttribute("aria-current", "page")
   await expect(page.locator(".stand-state")).toHaveCount(states.length)
+  await expect(page.locator(".stand-cell")).toHaveCount(states.length * themes.length)
+  await Promise.all([
+    page.waitForURL(/\/\?view=states$/),
+    page.getByRole("link", { name: "Navigation states", exact: true }).click(),
+  ])
+  await expect(stand).toHaveAttribute("aria-current", "page")
+  await expect(page.locator("[data-atlas-example]")).toHaveCount(states.length + 1)
 })
 
 test("the language popup stays inside a narrow viewport and keeps the selected view", async ({ page }) => {
@@ -59,6 +84,44 @@ test("the language popup stays inside a narrow viewport and keeps the selected v
   })).toBe(true)
   await page.locator("h1").click()
   await expect(arabicPopup).toBeHidden()
+})
+
+test("Spanish is selectable and stays selected through both views", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto("/?view=states&lang=de")
+  await page.locator(".language-trigger").click()
+  await expect(page.locator(".language-menu li")).toHaveCount(6)
+  expect(await page.locator(".language-menu").evaluate(menu => menu.scrollHeight <= menu.clientHeight + 1)).toBe(true)
+  await page.getByRole("link", { name: "Español", exact: true }).click()
+  await expect(page).toHaveURL(/\?view=states&lang=es$/)
+  await expect(page.locator("html")).toHaveAttribute("lang", "es")
+  await expect(page.getByRole("heading", { name: "Estados de la navegación", exact: true })).toBeVisible()
+  await expect(page.locator("[data-atlas-example]")).toHaveCount(states.length + 1)
+  await page.getByRole("link", { name: "Demo", exact: true }).click()
+  await expect(page).toHaveURL(/\?lang=es$/)
+  await expect(page.getByRole("slider", { name: "Ancho de la barra", exact: true })).toBeVisible()
+  await page.getByRole("link", { name: "Estados", exact: true }).click()
+  await expect(page).toHaveURL(/\?view=states&lang=es$/)
+})
+
+test("the German fit selector stays in one row and truncates its long label", async ({ page }) => {
+  for (const width of [1105, 390, 320]) {
+    await page.setViewportSize({ width, height: 780 })
+    await page.goto("/?lang=de")
+    const buttons = page.locator(".fit-policy button")
+    await expect(buttons).toHaveCount(2)
+    const box = await buttons.evaluateAll(elements => elements.map(el => {
+      const rect = el.getBoundingClientRect()
+      return { top: rect.top, width: rect.width, height: rect.height }
+    }))
+    expect(box[0].top).toBe(box[1].top)
+    expect(box.every(button => button.width >= 44 && button.height >= 44)).toBe(true)
+    const long = page.getByRole("button", { name: "Beschriftungen behalten", exact: true })
+    await expect(long.locator("span")).toHaveCSS("text-overflow", "ellipsis")
+    await expect.poll(() => long.locator("span").evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+    await long.press("Enter")
+    await expect(long).toHaveAttribute("aria-pressed", "true")
+  }
 })
 
 test("the narrow embed switches in place and tells its host the new height", async ({ page, baseURL }) => {

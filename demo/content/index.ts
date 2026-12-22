@@ -1,13 +1,14 @@
 import { en } from "./en"
+import { es } from "./es"
 import { ru } from "./ru"
 import { de } from "./de"
 import { ar } from "./ar"
 import { zh } from "./zh"
 
-const content = { en, ru, de, ar, "zh-CN": zh }
+const content = { en, ru, de, ar, "zh-CN": zh, es }
 export type Locale = keyof typeof content
 export const languages: Record<Locale, string> = {
-  en: "English", ru: "Русский", de: "Deutsch", ar: "العربية", "zh-CN": "简体中文",
+  en: "English", ru: "Русский", de: "Deutsch", ar: "العربية", "zh-CN": "简体中文", es: "Español",
 }
 
 const requested = new URLSearchParams(location.search).get("lang")

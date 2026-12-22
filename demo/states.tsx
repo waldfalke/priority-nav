@@ -1,11 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
-import { createRoot } from "react-dom/client"
 import { PriorityNav, type PriorityNavItem } from "../registry/priority-nav"
 import { DisclosureContent, ItemContent } from "../registry/priority-nav-parts"
 import "@fontsource-variable/dm-sans"
 import "@fontsource/space-mono/latin-400.css"
 import { destinations, destinationsFor, icon } from "./destinations"
-import { applyDocumentLanguage, copy, direction, linkWithLanguage, locale } from "./content"
+import { copy, direction, linkWithLanguage, locale } from "./content"
 import { ar } from "./content/ar"
 import { atlasText } from "./content/states"
 import { forceAttribute, forceTarget, mirrorStateRules } from "./force-state"
@@ -13,7 +12,7 @@ import { states, themes, type StandState, type Theme } from "./states-data"
 import "./demo.css"
 import "./shadcn-theme.css"
 import "./states.css"
-import { ExampleHeader, ExampleSwitch, useEmbedHeight } from "./example-switch"
+import { ExampleHeader } from "./example-switch"
 import { StatePicker } from "./state-picker"
 
 const compact = new Set(["overview", "projects", "inbox"])
@@ -143,20 +142,22 @@ const rowExamples = [
 
 function StateAtlas() {
   const theme = themes[0]
-  const inbox = itemsFor(states[0]).find(item => item.id === "inbox")!
+  const items = itemsFor(states[0])
+  const project = items.find(item => item.id === "projects")!
+  const badge = items.find(item => item.id === "inbox")!.badge
   const themeClasses = themeClass(theme)
   return <div className="test-bed stand-atlas">
     <section className="atlas-group" aria-labelledby="atlas-controls">
       <h2 id="atlas-controls">{copy.controls}</h2>
       <div className={`atlas-controls ${themeClasses}`}>
-        {controlExamples.map(example => <figure key={example.id} data-atlas-example={example.id}>
+        {controlExamples.map(example => <figure id={example.id} key={example.id} data-atlas-example={example.id}>
           <figcaption>{example.id === "default" ? copy.default : atlasText(locale, example.id)[0]}</figcaption>
           <div className="pn-root" aria-hidden="true">
             {example.id === "pressed" ? <div className="pn-row"><div className="pn-disclosure">
               <span className="pn-control pn-trigger" data-pn-pressed=""><DisclosureContent label={copy.more} iconOnly={false} /></span>
             </div></div> : <span className="pn-control pn-link" aria-current={example.id === "current" ? "page" : undefined}
               data-stand-force={"force" in example ? example.force : undefined}>
-              <ItemContent item={example.id === "badge" ? inbox : { ...inbox, badge: undefined }} mode="full" />
+              <ItemContent item={example.id === "badge" ? { ...project, badge } : project} mode="full" />
             </span>}
           </div>
         </figure>)}
@@ -168,7 +169,7 @@ function StateAtlas() {
         {rowExamples.map(example => {
           const state = states.find(item => item.id === example.id)!
           const [title, caption] = atlasText(locale, example.id)
-          return <section className="atlas-example" key={example.id} data-atlas-example={example.id}>
+          return <section className="atlas-example" id={example.id} key={example.id} data-atlas-example={example.id}>
             <header><h3>{title}</h3><p>{caption}</p></header>
             <div className={`atlas-panel ${themeClasses}`}
               style={"width" in example ? { "--atlas-row-width": `${example.width}px` } as CSSProperties : undefined}>
@@ -184,47 +185,49 @@ function StateAtlas() {
   </div>
 }
 
-function Sheet() {
-  const query = new URLSearchParams(location.search)
-  const mode = query.get("embed")
-  const gallery = mode === "states"
-  const combined = mode === "combined"
-  const embed = combined || gallery
-  const stand = useRef<HTMLElement>(null)
-  useEmbedHeight(stand, embed)
-  const [selected, setSelected] = useState(0)
+export function StateGallery({ embedded }: { embedded: boolean }) {
   useEffect(() => {
-    void mirrorStateRules().then(count => {
-      document.documentElement.dataset.standMirrored = String(count)
-    })
+    const anchor = [...controlExamples, ...rowExamples].find(example => `#${example.id}` === location.hash)
+    if (anchor) document.getElementById(anchor.id)?.scrollIntoView()
   }, [])
-  return <main ref={stand} className={embed ? "demo demo-embed stand stand-embed example-layout" : "demo stand example-layout"}>
-    {!embed && <ExampleHeader />}
-    {!gallery && <ExampleSwitch active="states" embed={embed} />}
-    <section className="instrument" aria-label={gallery ? undefined : copy.stateExamples}
-      aria-labelledby={gallery ? "stand-gallery-title" : undefined}>
-      {gallery && <header className="instrument-controls">
-        <h1 className="stand-gallery-title" id="stand-gallery-title">
-          {copy.atlas}
-        </h1>
+
+  const Heading = embedded ? "h1" : "h2"
+  return <section className="instrument" aria-labelledby="stand-gallery-title">
+    <header className="instrument-controls">
+      <Heading className="stand-gallery-title" id="stand-gallery-title">{copy.atlas}</Heading>
+    </header>
+    <StateAtlas />
+    {!embedded && <div className="stand-atlas-links">
+      <a href={linkWithLanguage("./states.html")}>{copy.allThemes}</a>
+    </div>}
+  </section>
+}
+
+export function StateComparison({ picker = false }: { picker?: boolean }) {
+  const [selected, setSelected] = useState(0)
+  return <section className="instrument" aria-label={copy.stateExamples}>
+    {picker && <StatePicker selected={selected} onSelect={setSelected} />}
+    <div className="test-bed stand-examples">
+      {!picker && <header className="stand-guide">
+        <h2>{copy.allThemes}</h2>
+        <p>{copy.themesHint}</p>
       </header>}
-      {combined && <StatePicker selected={selected} onSelect={setSelected} />}
-      {gallery ? <StateAtlas /> : <div className="test-bed stand-examples">
-        {!embed && <header className="stand-guide">
-          <h2>{copy.allThemes}</h2>
-          <p>{copy.themesHint}</p>
-        </header>}
-        {states.map((state, index) => (!combined || selected === index) && <StateExamples key={state.id} state={state} />)}
-      </div>}
-    </section>
-    {!embed && <footer className="stand-footer">
-      <p>{copy.stateFooter}</p>
-    </footer>}
+      {states.map((state, index) => (!picker || selected === index) && <StateExamples key={state.id} state={state} />)}
+    </div>
+  </section>
+}
+
+export function StateMatrix() {
+  return <main className="demo stand example-layout">
+    <ExampleHeader />
+    <div className="stand-matrix-back"><a href={linkWithLanguage("./?view=states")}>{copy.atlas}</a></div>
+    <StateComparison />
+    <footer className="stand-footer"><p>{copy.stateFooter}</p></footer>
   </main>
 }
 
 // One specimen alone in its window, with its menu opened as a pointer would open it.
-function Solo({ state, theme, atlas }: { state: StandState; theme: Theme; atlas: boolean }) {
+export function Solo({ state, theme, atlas }: { state: StandState; theme: Theme; atlas: boolean }) {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.className = `stand-solo ${themeClass(theme)}`
@@ -260,14 +263,9 @@ function Solo({ state, theme, atlas }: { state: StandState; theme: Theme; atlas:
   </main>
 }
 
-// The browser spec reads the priority order from here rather than importing destinations.tsx.
-applyDocumentLanguage()
-document.documentElement.dataset.standItems = destinations.map(({ id }) => id).join()
-
-const query = new URLSearchParams(location.search)
-const soloState = states.find(state => state.id === query.get("cell"))
-const soloTheme = themes.find(theme => theme.id === query.get("theme"))
-
-createRoot(document.getElementById("root")!).render(
-  soloState && soloTheme ? <Solo state={soloState} theme={soloTheme} atlas={query.has("atlas")} /> : <Sheet />,
-)
+export function prepareStates() {
+  document.documentElement.dataset.standItems = destinations.map(({ id }) => id).join()
+  void mirrorStateRules().then(count => {
+    document.documentElement.dataset.standMirrored = String(count)
+  })
+}

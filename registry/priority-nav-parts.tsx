@@ -5,19 +5,20 @@ function Badge({ children }: { children?: ReactNode }) {
   return <span className="pn-default-badge">{children}</span>
 }
 
-export function ItemContent({ item, mode, slots }: {
+export function ItemContent({ item, mode, slots, inPanel = false }: {
   item: PriorityNavItem
   mode: "full" | "compact"
   slots?: PriorityNavSlots
+  inPanel?: boolean
 }) {
   const { itemIcon, itemLabel, itemBadge } = slots ?? {}
-  return <>
-    {item.icon != null && <span className="pn-icon" data-slot="item-icon" aria-hidden="true">{itemIcon ? itemIcon(item) : item.icon}</span>}
-    {mode === "full" && <span className="pn-label" data-slot="item-label">{itemLabel ? itemLabel(item) : item.label}</span>}
-    {item.badge != null && <span className="pn-badge" data-slot="item-badge" aria-hidden="true">
-      {itemBadge ? itemBadge(item.badge, item) : <Badge>{item.badge}</Badge>}
-    </span>}
-  </>
+  const icon = item.icon != null && <span className="pn-icon" data-slot="item-icon" aria-hidden="true">{itemIcon ? itemIcon(item) : item.icon}</span>
+  const label = mode === "full" && <span className="pn-label" data-slot="item-label">{itemLabel ? itemLabel(item) : item.label}</span>
+  const badge = item.badge != null && <span className="pn-badge" data-slot="item-badge" aria-hidden="true">
+    {itemBadge ? itemBadge(item.badge, item) : <Badge>{item.badge}</Badge>}
+  </span>
+  return inPanel ? <span className="pn-panel-content">{icon}<span className="pn-panel-text">{badge}{label}</span></span>
+    : <>{icon}{label}{badge}</>
 }
 
 export function PriorityNavLink({ item, mode, inPanel = false, slots, ...link }: ComponentPropsWithRef<"a"> & {
@@ -26,12 +27,11 @@ export function PriorityNavLink({ item, mode, inPanel = false, slots, ...link }:
   inPanel?: boolean
   slots?: PriorityNavSlots
 }) {
-  const content = <ItemContent item={item} mode={mode} slots={slots} />
   return <a {...link} className="pn-control pn-link" data-slot="item" href={item.href} data-pn-item={item.id} data-pn-mode={mode}
     aria-label={mode === "compact" ? item.label : undefined}
     aria-description={item.badge == null ? undefined : String(item.badge)}
     aria-current={item.current ? "page" : undefined}>
-    {inPanel ? <span className="pn-panel-content">{content}</span> : content}
+    <ItemContent item={item} mode={mode} slots={slots} inPanel={inPanel} />
   </a>
 }
 

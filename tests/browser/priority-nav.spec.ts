@@ -196,7 +196,7 @@ test("starts with the available width and isolates the preview card from resizin
   expect((await page.locator(".workspace-header").boundingBox())!.width).toBeCloseTo(110, 1)
   expect((await card.boundingBox())!.width).toBe(fullCardWidth)
   expect(fullCardWidth).toBeGreaterThan(220)
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible()
 
   await page.setViewportSize({ width: 507, height: 518 })
   await expect.poll(async () => Number(await slider.getAttribute("max"))).toBeGreaterThan(400)
@@ -218,7 +218,7 @@ test("holds the press feedback until a touch finishes or is cancelled", async ({
     await expect(button).not.toHaveAttribute("data-pn-pressed", "")
   }
   await expect(page.getByRole("button", { name: "Long labels" })).toHaveAttribute("aria-pressed", "false")
-  await expect(page.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveAttribute("aria-expanded", "false")
 })
 
 
@@ -298,7 +298,7 @@ test("updates a React-driven width even without a row resize notification", asyn
   await expect(page.locator(".workspace-title")).toHaveText("Workspace preferences")
 
   await width(page, 110)
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible()
 })
 
 test("switches between text and the animated accessible icon in both demos", async ({ page }) => {

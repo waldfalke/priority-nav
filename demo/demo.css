@@ -149,7 +149,19 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
 }
 .choice-button :is(button, a) { border-color: transparent; }
 .choice-button :is(button, a) + :is(button, a) { margin-inline-start: .1rem; }
-.demo-setting .choice-button { gap: 4px; }
+.fit-policy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(44px, 1fr));
+  inline-size: min(100%, 24rem);
+  gap: 4px;
+}
+.fit-policy .label-switch { min-inline-size: 0; min-block-size: 44px; margin-inline-start: 0; }
+.fit-policy .label-switch > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .demo-option { display: flex; align-items: start; gap: .4rem; font-size: .86rem; }
 .demo-option input { margin-block-start: .2em; accent-color: var(--demo-accent); }
 .demo-option input:disabled + span { color: var(--subtle); }

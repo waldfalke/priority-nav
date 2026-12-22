@@ -30,7 +30,7 @@ type Reading = {
 async function openStand(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/?view=states")
+  await page.goto("/states.html")
   await page.evaluate(() => document.fonts.ready)
   await expect(page.locator("html")).toHaveAttribute("data-stand-mirrored", /^[1-9]\d*$/)
   ids = (await page.locator("html").getAttribute("data-stand-items"))!.split(",")
@@ -40,6 +40,29 @@ async function openStand(page: Page) {
     await frame.evaluate(() => document.fonts.ready)
   }
 }
+
+test("a German compound fits on a complete line beside the inbox badge", async ({ page }) => {
+  await page.setViewportSize({ width: 240, height: 600 })
+  for (const theme of ["shadcn-light", "shadcn-dark"]) {
+    await page.goto(`/states.html?cell=long-labels&theme=${theme}&lang=de`)
+    const inbox = page.getByRole("link", { name: "Nachrichten und Benachrichtigungen", exact: true })
+    await expect(inbox).toBeVisible()
+    await expect(inbox.locator(".pn-badge")).toHaveText("3")
+    const fits = await inbox.locator(".pn-label").evaluate(async label => {
+      await document.fonts.ready
+      const text = label.firstChild!
+      const word = "Benachrichtigungen"
+      const start = text.textContent!.indexOf(word)
+      const range = document.createRange()
+      range.setStart(text, start)
+      range.setEnd(text, start + word.length)
+      const rects = Array.from(range.getClientRects())
+      const bounds = label.closest(".pn-panel-text")!.getBoundingClientRect()
+      return rects.length === 1 && rects[0].left >= bounds.left - 1 && rects[0].right <= bounds.right + 1
+    })
+    expect(fits).toBe(true)
+  }
+})
 
 function windows(page: Page): Frame[] {
   return page.frames().filter(frame => frame !== page.mainFrame())

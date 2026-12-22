@@ -8,17 +8,26 @@ import { destinationsFor, icon } from "./destinations"
 import { applyDocumentLanguage, copy, direction, locale } from "./content"
 import { Workbench } from "./workbench"
 import "./demo.css"
-import { ExampleHeader, ExampleSwitch, useEmbedHeight } from "./example-switch"
+import { ExampleHeader, ExampleSwitch, useEmbedHeight, type ExampleView } from "./example-switch"
+import { StateComparison, StateGallery, prepareStates } from "./states"
 
 const destinations = destinationsFor(locale)
 
 const minWidth = 110
 const maxWidth = 850
 
-function App() {
-  const query = new URLSearchParams(location.search)
-  const embed = query.has("embed")
-  const combined = query.get("embed") === "combined"
+const query = new URLSearchParams(location.search)
+const embed = query.has("embed")
+const combined = query.get("embed") === "combined"
+const gallery = query.get("embed") === "states"
+const sharedLayout = !embed || combined || query.get("embed") === "demo"
+
+function requestedView(): ExampleView {
+  if (gallery || ((!embed || combined) && new URLSearchParams(location.search).get("view") === "states")) return "states"
+  return "demo"
+}
+
+function Demo({ active }: { active: boolean }) {
   const [disclosure, setDisclosure] = useState<"text" | "icon">("text")
   const [long, setLong] = useState(false)
   const [selected, setSelected] = useState(() => destinations.find(item => "#" + item.id === location.hash)?.id ?? "overview")
@@ -31,7 +40,6 @@ function App() {
   const [groupLinks, setGroupLinks] = useState(false)
   const navigationSlot = useRef<HTMLDivElement>(null)
   const widthControls = useRef<HTMLDivElement>(null)
-  const demo = useRef<HTMLElement>(null)
   const minimum = Math.min(minWidth, availableWidth)
   const width = Math.min(requestedWidth, availableWidth)
   const iconOnly = disclosure === "icon"
@@ -39,6 +47,7 @@ function App() {
 
   useEffect(() => {
     const readHash = () => {
+      if (requestedView() !== "demo") return
       const match = destinations.find(item => "#" + item.id === location.hash)?.id
       setSelected(match ?? "overview")
     }
@@ -46,11 +55,9 @@ function App() {
     return () => window.removeEventListener("hashchange", readHash)
   }, [])
 
-  useEmbedHeight(demo, embed)
-
   useLayoutEffect(() => {
     const container = navigationSlot.current
-    if (!container) return
+    if (!active || !container) return
     function updateAvailableWidth(contentWidth: number) {
       if (contentWidth > 0) setAvailableWidth(Math.min(maxWidth, Math.floor(contentWidth)))
     }
@@ -59,7 +66,7 @@ function App() {
     const resize = new ResizeObserver(([entry]) => updateAvailableWidth(entry.contentRect.width))
     resize.observe(container)
     return () => resize.disconnect()
-  }, [])
+  }, [active])
 
   const items = useMemo<PriorityNavItem[]>(() => destinations.map((item, index): PriorityNavItem => ({
     id: item.id, href: "#" + item.id, label: long ? item.long : item.label, icon: icon(index),
@@ -71,7 +78,6 @@ function App() {
   const destination = destinations.find(item => item.id === selected)!
   const repo = "https://github.com/waldfalke/priority-nav"
 
-  const sharedLayout = !embed || combined || query.get("embed") === "demo"
   const widthControl = (
     <div className="instrument-controls" ref={widthControls}>
       <label htmlFor="demo-width">{copy.width} <output dir="ltr" htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
@@ -94,11 +100,11 @@ function App() {
         </div>
         <div className="demo-setting">
           <span id="fit-policy-label">{copy.fit}</span>
-          <div className="choice-button" role="group" aria-labelledby="fit-policy-label">
+          <div className="choice-button fit-policy" role="group" aria-labelledby="fit-policy-label">
             <button type="button" className="label-switch" aria-pressed={policy === "maximize-items"}
-              onClick={() => setPolicy("maximize-items")}>{copy.items}</button>{" "}
+              onClick={() => setPolicy("maximize-items")}><span>{copy.items}</span></button>{" "}
             <button type="button" className="label-switch" aria-pressed={policy === "preserve-labels"}
-              onClick={() => setPolicy("preserve-labels")}>{copy.labels}</button>
+              onClick={() => setPolicy("preserve-labels")}><span>{copy.labels}</span></button>
           </div>
         </div>
         <label className="demo-option"><input type="checkbox" checked={showCurrentInOverflow} disabled={iconOnly}
@@ -114,9 +120,7 @@ function App() {
     </section>
   )
 
-  return <main ref={demo} className={["demo", embed && "demo-embed", sharedLayout && "example-layout"].filter(Boolean).join(" ")}>
-    {!embed && <ExampleHeader />}
-    {(!embed || combined) && <ExampleSwitch active="demo" embed={embed} />}
+  return <div hidden={!active}>
     <section className="instrument" aria-label={copy.example}>
       {sharedLayout ? widthControl : <div className="ruler-track" aria-hidden="true" />}
       {(!embed || combined) && <p className="demo-instruction">{copy.tryThis}</p>}
@@ -129,10 +133,10 @@ function App() {
               event.preventDefault()
               setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
             }}>
-              <PriorityNav label={copy.workspace} items={items} slots={badgeSlots} disclosure={disclosure}
+              {active && <PriorityNav label={copy.workspace} items={items} slots={badgeSlots} disclosure={disclosure}
                 dir={direction} moreLabel={copy.more} menuLabel={copy.menu}
                 fitPolicy={policy} showCurrentInOverflow={showCurrentInOverflow} keepOpenLayout={holdMenu}
-                resizeControlRef={widthControls} showOverflowBadge={showBadge} />
+                resizeControlRef={widthControls} showOverflowBadge={showBadge} />}
             </div>
             <div className="workspace-content" aria-live="polite">
               <span className="workspace-glyph" aria-hidden="true">{icon(destinations.indexOf(destination))}</span>
@@ -153,9 +157,42 @@ function App() {
       <a href="?workspace">{copy.search}</a>
       <a href={repo + "#install"}>{copy.install} <span aria-hidden="true">↗</span></a>
     </footer>}
+  </div>
+}
+
+function App() {
+  const [view, setView] = useState(requestedView)
+  const shell = useRef<HTMLElement>(null)
+  const demoHash = useRef(view === "demo" ? location.hash : "")
+  useEmbedHeight(shell, embed)
+
+  useEffect(() => {
+    const syncView = () => setView(requestedView())
+    window.addEventListener("popstate", syncView)
+    return () => window.removeEventListener("popstate", syncView)
+  }, [])
+
+  function navigate(next: ExampleView, href: string) {
+    if (next === view) return
+    const url = new URL(href)
+    if (view === "demo") demoHash.current = location.hash
+    if (next === "demo") url.hash = demoHash.current
+    history.pushState(null, "", url)
+    setView(next)
+  }
+
+  return <main ref={shell} className={["demo", embed && "demo-embed", view === "states" && "stand",
+    embed && view === "states" && "stand-embed", (sharedLayout || gallery) && "example-layout"].filter(Boolean).join(" ")}>
+    {!embed && <ExampleHeader />}
+    {(!embed || combined) && <ExampleSwitch active={view} embed={embed} onNavigate={navigate} />}
+    {!gallery && <Demo active={view === "demo"} />}
+    {view === "states" && (combined ? <StateComparison picker /> : <StateGallery embedded={gallery} />)}
   </main>
 }
 
 const workbench = new URLSearchParams(location.search).has("workspace")
-if (!workbench) applyDocumentLanguage()
+if (!workbench) {
+  applyDocumentLanguage()
+  prepareStates()
+}
 createRoot(document.getElementById("root")!).render(workbench ? <Workbench /> : <App />)

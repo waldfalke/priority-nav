@@ -9,6 +9,8 @@
 .stand-state code { font: var(--example-small) "Space Mono", monospace; white-space: nowrap; }
 .stand-state + .stand-state { padding-block-start: calc(var(--example-gap) * 2); border-block-start: 1px solid var(--rule); }
 .stand-gallery-title { margin: 0; font-size: var(--example-title); line-height: 24px; letter-spacing: normal; }
+.stand-matrix-back { margin-block-end: var(--example-gap); }
+.stand-atlas-links { padding: var(--example-inset); }
 .stand-atlas { display: grid; gap: calc(var(--example-inset) + 12px); }
 .atlas-group { display: grid; gap: var(--example-gap); min-inline-size: 0; }
 .atlas-group > h2 { margin: 0; font-size: 1rem; line-height: 20px; }
@@ -39,7 +41,10 @@
   line-height: 16px;
   text-align: center;
 }
-.atlas-controls .pn-root { pointer-events: none; }
+.atlas-controls .pn-root { max-inline-size: 100%; pointer-events: none; }
+.atlas-controls .pn-link { max-inline-size: 100%; }
+.atlas-controls .pn-label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-controls .pn-badge { flex: none; }
 .atlas-rows {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - 24px) / 2)), 1fr));

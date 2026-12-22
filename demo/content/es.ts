@@ -1,0 +1,26 @@
+import type { Copy } from "./en"
+
+export const es: Copy = {
+  language: "Idioma", home: "Navegación en una sola fila",
+  intro: "Si falta espacio, los enlaces más importantes siguen a la vista. Los demás pasan al menú.",
+  views: "Ejemplos de Priority Nav", demo: "Demo", states: "Estados",
+  workspace: "Espacio de trabajo", more: "Más", menu: "Menú", width: "Ancho de la barra",
+  example: "Ejemplo interactivo", tryThis: "Reduce el ancho de la barra y busca «Ajustes» en el menú.",
+  settings: "Ajustes de la demo", appearance: "Etiquetas y botón del menú",
+  long: "Etiquetas largas", icon: "Botón del menú sin texto", fit: "¿Qué priorizar en una barra estrecha?",
+  items: "Más enlaces", labels: "Conservar etiquetas",
+  current: "Nombre de la sección actual en el botón del menú",
+  currentHint: "Si el enlace pasa al menú, el botón muestra el nombre de la sección cuando hay espacio.",
+  stable: "Mantener los enlaces del menú abierto", stableHint: "Abre el menú y cambia el ancho de la barra.",
+  dot: "Punto en el botón del menú", dotHint: "Aparece cuando la bandeja de entrada pasa al menú.",
+  group: "Proyectos y Análisis pasan juntos al menú", groupHint: "Los dos enlaces se mantienen juntos.",
+  keyboard: "Con el foco en un enlace de la barra, pulsa ← para estrecharla y → para ensancharla.",
+  search: "Ejemplo de búsqueda (en inglés)", install: "Instalación y uso",
+  atlas: "Estados de la navegación", controls: "Controles de navegación", rows: "Barra y menú", default: "Normal",
+  stateExamples: "Ejemplos de estados", allThemes: "Todos los estados en claro y oscuro",
+  themesHint: "Cada ejemplo tiene un ancho fijo. Los estados se muestran en claro y oscuro, con y sin el tema de shadcn.",
+  scrollHint: "Desplaza el ejemplo hacia un lado", state: "Estado", all: "Todos",
+  allStates: "Todos los estados", stateList: "Lista de estados", preview: "vista previa",
+  light: "claro", dark: "oscuro", unthemed: "Sin tema", newBadge: "Nuevo",
+  stateFooter: "Los ejemplos usan los estilos del componente. Los controles se pueden probar.",
+}
