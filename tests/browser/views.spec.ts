@@ -23,6 +23,44 @@ test("the public page switches between Demo and States, and keeps old links work
   await expect(page.locator(".stand-state")).toHaveCount(states.length)
 })
 
+test("the language popup stays inside a narrow viewport and keeps the selected view", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto("/?lang=zh-CN")
+  const trigger = page.getByRole("button", { name: /语言.*简体中文/ })
+  const popup = page.getByRole("list", { name: "语言", exact: true })
+  const chevron = trigger.locator("svg")
+  await expect(chevron).toHaveCSS("rotate", "none")
+  await trigger.press("Enter")
+  await expect(popup).toBeVisible()
+  await expect(chevron).toHaveCSS("rotate", "180deg")
+  expect(await popup.evaluate(element => {
+    const box = element.getBoundingClientRect()
+    return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+  })).toBe(true)
+  await expect(popup.getByRole("button", { name: "简体中文", exact: true })).toHaveAttribute("aria-current", "true")
+  await page.keyboard.press("Tab")
+  await expect(popup.getByRole("link", { name: "English", exact: true })).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(popup).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await expect(chevron).toHaveCSS("rotate", "none")
+
+  await page.getByRole("link", { name: "状态", exact: true }).click()
+  await trigger.click()
+  await popup.getByRole("link", { name: "العربية", exact: true }).click()
+  await expect(page).toHaveURL(/\?view=states&lang=ar$/)
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
+  await page.getByRole("button", { name: /اللغة.*العربية/ }).click()
+  const arabicPopup = page.getByRole("list", { name: "اللغة", exact: true })
+  await expect(arabicPopup).toBeVisible()
+  expect(await arabicPopup.evaluate(element => {
+    const box = element.getBoundingClientRect()
+    return box.left >= 0 && box.right <= innerWidth
+  })).toBe(true)
+  await page.locator("h1").click()
+  await expect(arabicPopup).toBeHidden()
+})
+
 test("the narrow embed switches in place and tells its host the new height", async ({ page, baseURL }) => {
   if (!baseURL) throw new Error("Missing browser test URL")
   await page.setViewportSize({ width: 390, height: 844 })
