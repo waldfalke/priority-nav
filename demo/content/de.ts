@@ -1,0 +1,27 @@
+import type { Copy } from "./en"
+
+export const de: Copy = {
+  language: "Sprache", home: "Navigation in einer Zeile",
+  intro: "Bei wenig Platz bleiben wichtige Bereiche sichtbar. Weitere Links stehen im Menü.",
+  views: "Priority-Nav-Beispiele", demo: "Demo", states: "Zustände",
+  workspace: "Arbeitsbereich", more: "Mehr", menu: "Menü", width: "Breite der Navigation",
+  example: "Interaktives Beispiel", tryThis: "Verkleinern Sie die Leiste und suchen Sie „Einstellungen“ im Menü.",
+  settings: "Demo-Einstellungen", appearance: "Beschriftungen und Menüschaltfläche",
+  long: "Lange Beschriftungen", icon: "Menü als Symbol", fit: "Platz in der Zeile",
+  items: "Mehr Einträge", labels: "Beschriftungen behalten",
+  current: "Aktuellen Bereich auf der Menüschaltfläche zeigen",
+  currentHint: "Wandert der Link ins Menü, erscheint der Name auf der Schaltfläche, sofern er hineinpasst.",
+  stable: "Offenes Menü stabil halten", stableHint: "Öffnen Sie das Menü und ändern Sie die Breite.",
+  dot: "Punkt für verdeckte Benachrichtigungen", dotHint: "Sobald das Postfach ins Menü wandert, erscheint ein Punkt.",
+  group: "Projekte und Auswertungen gruppieren", groupHint: "Beide Links wandern gemeinsam ins Menü.",
+  remove: "Materialsammlung ausblenden", restore: "Materialsammlung einblenden",
+  keyboard: "Mit Tab zu einem Link wechseln. Mit ← wird die Leiste schmaler, mit → breiter. Der Fokus bleibt beim selben Link.",
+  search: "Suchbeispiel (Englisch)", install: "Installation und Verwendung",
+  atlas: "Zustandsübersicht", controls: "Navigationselemente", rows: "Leiste und Menü", default: "Normal",
+  stateExamples: "Zustandsbeispiele", allThemes: "Zustände in hellen und dunklen Varianten",
+  themesHint: "Jedes Beispiel hat eine feste Breite. Die Zustände erscheinen hell und dunkel, mit und ohne shadcn-Theme.",
+  scrollHint: "Für die vollständige Ansicht seitlich scrollen", state: "Zustand", all: "Alle",
+  allStates: "Alle Zustände", stateList: "Zustandsliste", preview: "Vorschau",
+  light: "hell", dark: "dunkel", unthemed: "Ohne Theme", newBadge: "Neu",
+  stateFooter: "Zeigerkontakt, Fokus und Druck verwenden die Originalstile. Die Elemente bleiben bedienbar. Jedes offene Menü hat einen eigenen Rahmen.",
+}

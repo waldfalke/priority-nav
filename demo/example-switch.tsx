@@ -1,14 +1,27 @@
 import { useEffect, type RefObject } from "react"
+import { copy, languages, linkWithLanguage, locale } from "./content"
 import "./example-switch.css"
 
 export function ExampleHeader() {
   return <>
     <header className="masthead">
-      <a className="masthead-name" href="./">Priority Nav</a>
-      <a href="https://github.com/waldfalke/priority-nav">GitHub <span aria-hidden="true">↗</span></a>
+      <a className="masthead-name" href={linkWithLanguage("./")}>Priority Nav</a>
+      <div className="masthead-actions">
+        <label className="demo-language">{copy.language}
+          <select value={locale} onChange={event => {
+            const url = new URL(location.href)
+            if (event.currentTarget.value === "en") url.searchParams.delete("lang")
+            else url.searchParams.set("lang", event.currentTarget.value)
+            location.assign(url)
+          }}>
+            {Object.entries(languages).map(([code, name]) => <option key={code} value={code} lang={code} dir="auto">{name}</option>)}
+          </select>
+        </label>
+        <a href="https://github.com/waldfalke/priority-nav">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
     </header>
-    <h1>One row.<br />Room for all of it.</h1>
-    <p className="intro">Adaptive navigation that keeps the most important links within reach.</p>
+    <h1>{copy.home}</h1>
+    <p className="intro">{copy.intro}</p>
   </>
 }
 
@@ -16,9 +29,9 @@ export function ExampleSwitch({ active, embed }: { active: "demo" | "states"; em
   const demo = embed ? "./?embed=combined" : "./"
   const states = embed ? "./?embed=combined&view=states" : "./?view=states"
 
-  return <nav className="choice-button example-switch" aria-label="Priority Nav examples">
-    <a className="label-switch" href={demo} aria-current={active === "demo" ? "page" : undefined}>Demo</a>
-    <a className="label-switch" href={states} aria-current={active === "states" ? "page" : undefined}>States</a>
+  return <nav className="choice-button example-switch" aria-label={copy.views}>
+    <a className="label-switch" href={linkWithLanguage(demo)} aria-current={active === "demo" ? "page" : undefined}>{copy.demo}</a>
+    <a className="label-switch" href={linkWithLanguage(states)} aria-current={active === "states" ? "page" : undefined}>{copy.states}</a>
   </nav>
 }
 

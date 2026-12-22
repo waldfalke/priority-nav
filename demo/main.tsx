@@ -4,10 +4,13 @@ import { PriorityNav, touchPressHandlers, type FitPolicy, type PriorityNavItem }
 import "@fontsource-variable/dm-sans"
 import "@fontsource/space-mono/latin-400.css"
 import { badgeSlots } from "./design-system-slots"
-import { destinations, icon } from "./destinations"
+import { destinationsFor, icon } from "./destinations"
+import { applyDocumentLanguage, copy, direction, locale } from "./content"
 import { Workbench } from "./workbench"
 import "./demo.css"
 import { ExampleHeader, ExampleSwitch, useEmbedHeight } from "./example-switch"
+
+const destinations = destinationsFor(locale)
 
 const minWidth = 110
 const maxWidth = 850
@@ -78,44 +81,44 @@ function App() {
   const sharedLayout = !embed || combined || query.get("embed") === "demo"
   const widthControl = (
     <div className="instrument-controls" ref={widthControls}>
-      <label htmlFor="demo-width">Navigation width <output htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
-      {width > 0 && <input id="demo-width" type="range" aria-label="Navigation width" min={minimum} max={availableWidth} value={width}
+      <label htmlFor="demo-width">{copy.width} <output dir="ltr" htmlFor="demo-width">{width || "—"}{width ? " px" : ""}</output></label>
+      {width > 0 && <input id="demo-width" type="range" aria-label={copy.width} min={minimum} max={availableWidth} value={width}
         onChange={event => setRequestedWidth(event.currentTarget.valueAsNumber)} />}
     </div>
   )
   const settings = (
-    <section id="comparison" className="demo-settings" aria-label="Comparison settings">
-      <h2>Comparison settings</h2>
+    <section id="comparison" className="demo-settings" aria-label={copy.settings}>
+      <h2>{copy.settings}</h2>
       <div className="demo-settings-grid">
         <div className="demo-setting">
-          <span id="appearance-label">Labels and menu button</span>
+          <span id="appearance-label">{copy.appearance}</span>
           <div className="demo-options" role="group" aria-labelledby="appearance-label">
             <button type="button" className="label-switch" aria-pressed={long} {...touchPressHandlers}
-              onClick={() => setLong(previous => !previous)}>Long labels</button>
-            <button type="button" className="label-switch" aria-label="Icon trigger" aria-pressed={disclosure === "icon"}
-              {...touchPressHandlers} onClick={() => setDisclosure(previous => previous === "icon" ? "text" : "icon")}>Icon trigger</button>
+              onClick={() => setLong(previous => !previous)}>{copy.long}</button>
+            <button type="button" className="label-switch" aria-label={copy.icon} aria-pressed={disclosure === "icon"}
+              {...touchPressHandlers} onClick={() => setDisclosure(previous => previous === "icon" ? "text" : "icon")}>{copy.icon}</button>
           </div>
         </div>
         <div className="demo-setting">
-          <span id="fit-policy-label">What fits in the row</span>
+          <span id="fit-policy-label">{copy.fit}</span>
           <div className="choice-button" role="group" aria-labelledby="fit-policy-label">
             <button type="button" className="label-switch" aria-pressed={policy === "maximize-items"}
-              onClick={() => setPolicy("maximize-items")}>More items</button>
+              onClick={() => setPolicy("maximize-items")}>{copy.items}</button>
             <button type="button" className="label-switch" aria-pressed={policy === "preserve-labels"}
-              onClick={() => setPolicy("preserve-labels")}>Keep labels</button>
+              onClick={() => setPolicy("preserve-labels")}>{copy.labels}</button>
           </div>
         </div>
         <label className="demo-option"><input type="checkbox" checked={currentInMenu} onChange={event => setCurrentInMenu(event.currentTarget.checked)} />
-          <span>Show the current section on the menu button<small>When its link moves off the row, the name takes the place of the menu icon.</small></span></label>
+          <span>{copy.current}<small>{copy.currentHint}</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={holdMenu} onChange={event => setHoldMenu(event.currentTarget.checked)} />
-          <span>Keep the open menu stable<small>Open the menu, then drag the width slider.</small></span></label>
+          <span>{copy.stable}<small>{copy.stableHint}</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={showBadge} onChange={event => setShowBadge(event.currentTarget.checked)} />
-          <span>Show a dot for hidden notifications<small>Watch the menu button when Inbox moves out of the row.</small></span></label>
+          <span>{copy.dot}<small>{copy.dotHint}</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={groupLinks} onChange={event => setGroupLinks(event.currentTarget.checked)} />
-          <span>Group Projects and Analytics<small>Both links move into the menu together.</small></span></label>
+          <span>{copy.group}<small>{copy.groupHint}</small></span></label>
       </div>
       <div className="demo-data">
-        <button type="button" className="label-switch" onClick={toggleLibrary}>{libraryAccess ? "Remove Library" : "Restore Library"}</button>
+        <button type="button" className="label-switch" onClick={toggleLibrary}>{libraryAccess ? copy.remove : copy.restore}</button>
       </div>
     </section>
   )
@@ -123,8 +126,9 @@ function App() {
   return <main ref={demo} className={["demo", embed && "demo-embed", sharedLayout && "example-layout"].filter(Boolean).join(" ")}>
     {!embed && <ExampleHeader />}
     {(!embed || combined) && <ExampleSwitch active="demo" embed={embed} />}
-    <section className="instrument" aria-label="Interactive example">
+    <section className="instrument" aria-label={copy.example}>
       {sharedLayout ? widthControl : <div className="ruler-track" aria-hidden="true" />}
+      {(!embed || combined) && <p className="demo-instruction">{copy.tryThis}</p>}
       <div className="test-bed">
         <div className="workspace-frame">
           <div className="workspace-main" ref={navigationSlot}>
@@ -134,7 +138,8 @@ function App() {
               event.preventDefault()
               setRequestedWidth(event.key === "ArrowLeft" ? minimum : availableWidth)
             }}>
-              <PriorityNav label="Workspace" items={items} slots={badgeSlots} disclosure={disclosure}
+              <PriorityNav label={copy.workspace} items={items} slots={badgeSlots} disclosure={disclosure}
+                dir={direction} moreLabel={copy.more} menuLabel={copy.menu}
                 fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu}
                 resizeControlRef={widthControls} showOverflowBadge={showBadge} />
             </div>
@@ -153,11 +158,13 @@ function App() {
     </section>
     {!sharedLayout && settings}
     {!embed && <footer className="demo-footer">
-      <p>Tab to a navigation link, then press ← to shrink the panel or → to expand it. The focus stays with the link as it moves.</p>
-      <a href="?workspace">Try it with a live search</a>
-      <a href={repo + "#install"}>Install and use <span aria-hidden="true">↗</span></a>
+      <p>{copy.keyboard}</p>
+      <a href="?workspace">{copy.search}</a>
+      <a href={repo + "#install"}>{copy.install} <span aria-hidden="true">↗</span></a>
     </footer>}
   </main>
 }
 
-createRoot(document.getElementById("root")!).render(new URLSearchParams(location.search).has("workspace") ? <Workbench /> : <App />)
+const workbench = new URLSearchParams(location.search).has("workspace")
+if (!workbench) applyDocumentLanguage()
+createRoot(document.getElementById("root")!).render(workbench ? <Workbench /> : <App />)

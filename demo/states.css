@@ -134,21 +134,24 @@
 .state-pills {
   --state-edge-fade: 28px;
   --state-start-inset: 4px;
+  --state-mask-direction: to right;
   --state-start-mask: black;
   --state-end-mask: black;
   min-inline-size: 0;
 }
+[dir="rtl"] .state-pills { --state-mask-direction: to left; }
 .state-pills[data-edge-start=true] { --state-start-mask: transparent; }
 .state-pills[data-edge-end=true] { --state-end-mask: transparent; }
 .state-pill-track {
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  padding: 4px var(--state-edge-fade) 4px var(--state-start-inset);
+  padding-block: 4px;
+  padding-inline: var(--state-start-inset) var(--state-edge-fade);
   margin-block: -4px;
   scroll-padding-inline: var(--state-edge-fade);
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, var(--state-start-mask), black var(--state-edge-fade),
+  mask-image: linear-gradient(var(--state-mask-direction), var(--state-start-mask), black var(--state-edge-fade),
     black calc(100% - var(--state-edge-fade)), var(--state-end-mask));
 }
 .state-pill-track::-webkit-scrollbar { display: none; }
