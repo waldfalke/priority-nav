@@ -8,7 +8,7 @@ metadata:
   framework: "React 19"
   styling: "Plain CSS with --pn-* custom properties"
   created: "2026-12-07"
-  updated: "2026-12-20"
+  updated: "2026-12-22"
 
 ai_summary:
   one_liner: "One row of navigation that keeps as many destinations as fit and moves the rest into a menu"
@@ -57,7 +57,7 @@ props:
   className: { type: string, description: "Added to the root after pn-root." }
   dir: { type: "'ltr' | 'rtl'", description: "Writing direction; inherited when absent." }
   slots: { type: PriorityNavSlots, description: "Content renderers; see customization.render_slots." }
-  fitPolicy: { type: FitPolicy, default: maximize-items, description: "maximize-items keeps the most items, compacting icon items before hiding; preserve-labels keeps full labels and hides instead." }
+  fitPolicy: { type: FitPolicy, default: maximize-items, description: "maximize-items fits the longest prefix using compact forms where needed. preserve-labels fits the longest full-label prefix and tries the first item or group with compact forms if no full prefix fits." }
   showCurrentInOverflow: { type: boolean, default: false, description: "When the current item is hidden and its label fits on the trigger, the trigger shows that label." }
   keepOpenLayout: { type: boolean, default: false, description: "While the panel is open, keep the previous layout as long as it still fits and splits no group." }
   resizeControlRef: { type: "RefObject<HTMLElement | null>", description: "With keepOpenLayout: a control, such as a resize handle, that does not close the panel and that the panel does not extend below." }
@@ -79,7 +79,7 @@ variants:
 states:
   empty: "No items: renders nothing, not even the landmark."
   all_fit: "Every item in the row; no trigger and no panel."
-  overflow: "A prefix in the row, each item full or compact; the rest in order in the panel. The trigger is named More, or Menu when the row is empty."
+  overflow: "A prefix in the row, each item full or compact. The panel shows remaining items in order with full label text. For wrapped labels, the icon aligns with the first line and the badge uses space at the inline end."
   open: "The panel is shown, in the top layer where the Popover API exists; the trigger has aria-expanded=true."
   current: "aria-current=page on the current item wherever it is; the trigger takes the current ground while the panel holds that item."
   hover: "--pn-hover ground and --pn-hover-ink text. Paint only."
@@ -103,14 +103,14 @@ data_attributes:
 
 accessibility:
   landmark: "A nav element named by label."
-  links: "Plain links, not menu items. A compact link is named by aria-label = item.label; a full or panel link by its visible label. A badge is aria-hidden; its text is the link's aria-description."
+  links: "Plain links, not menu items. A compact link is named by aria-label = item.label; a full or panel link by its visible label. A badge is aria-hidden. The item.badge value becomes the link's aria-description, including when a slot supplies the visual badge."
   trigger: "A button with aria-expanded and aria-controls, named moreLabel or menuLabel; when it shows the current item's label, that label then moreLabel or menuLabel, as in 'Reports, More'. The hidden badges are listed in its aria-description."
-  keyboard: "Tab follows the row. With the panel open, Tab from the trigger goes to the first panel link and Shift+Tab goes back; Escape closes the panel and focuses the trigger. Activating a panel link closes the panel."
+  keyboard: "Tab follows the row. With the panel open, Tab from the trigger goes to the first panel link and Shift+Tab goes back; Escape closes the panel and focuses the trigger. Activating a panel link closes the panel and returns focus to the trigger before the link's default action."
   focus_follow: "A focused link that moves between the row and the panel keeps focus by id; moving into the panel opens it."
   dismiss: "A pointer press or focus outside the nav closes the panel, except on the resize control when keepOpenLayout is set."
   motion: "prefers-reduced-motion stops the row animation and the menu icon transition."
   touch_target: "Every control is at least --pn-control-size tall (2.75rem by default); a compact item and the icon trigger are that wide too."
-  focus_contrast: "The default focus ring is the ink: 10:1 or more against the page, a hovered control and the current item, with shadcn's neutral theme in light or dark and with no theme."
+  focus_contrast: "The default focus ring uses the text colour. The README records ratios of 10:1 or more against the page, a hovered control and the current item in neutral shadcn light and dark and in the unthemed black-on-white example."
 
 tokens_used:
   theme:
@@ -176,25 +176,26 @@ validation:
   contracts:
     command: "node scripts/validate-contracts.mjs"
     checks: "Each contract against its form in contracts/meta/: the required sections and fields, their types and their limits. Against the files directly in registry/ (not its subfolders): every --pn-* property a contract names is declared in the stylesheet; every --pn-* property the stylesheet declares is in tokens_used; a default stated in tokens_used is the declared value; each key of a top-level slots section is a key of the component's slots API; each name in parts is a data-slot in the markup; each field the form types as a path names a file that exists."
-    test: "tests/contracts.test.mjs, with its plants"
+    test: "npm run test:contracts runs tests/contracts.private.mjs with the maintainer's local forms."
   hardcodes:
     command: "node scripts/check-hardcodes.mjs"
     checks: "Reads the files directly in registry/ (not its subfolders). In CSS, outside the --pn-* token declarations: a raw colour, length, shadow, duration, easing or opacity, with the exceptions the script's opening comment lists. In code (.ts, .tsx), only these forms: inside a string or template literal, a hex colour, a colour function, an easing function, a length or a duration (with the length exceptions in the script's opening comment; a named colour such as 'red' is not read there); a system colour string immediately after a listed colour key and colon (for example, outlineColor); a non-zero number written after duration: or delay:; a non-zero number as the last argument of a setTimeout or setInterval call when nothing before it in the call holds parentheses, as in setTimeout(tick, 180); a number other than 0 or 1 given to opacity; a non-zero number after one of the length keys listed in scanCode, such as width or padding, and a colon, unless arithmetic follows it. Any other number in code is not read, such as a duration passed to animate() by position, or a timer delay after an inline callback such as () => {}."
     test: "tests/hardcodes.test.mjs, with its plants"
-  runs: "npm test runs both tests with the unit tests; CI (.github/workflows/pages.yml) runs npm test on a push to main and on every pull request."
+  runs: "Public CI runs typecheck, npm test (including the hardcode guard), browser tests and the build. Maintainers run contract verification separately with the local forms."
 
 testing:
   unit:
     tests/layout.test.ts: "Both fit policies: prefixes, groups, compaction order, the trigger reserve."
     tests/tokens.test.ts: "The token block: values with no host theme, which tokens read the host, that nothing the fit measures does, that every token used is declared, and that the code reads the motion and length tokens it names."
     tests/priority-nav-tokens.test.ts: "The token parser: times, lengths, opacity, and still motion when a token cannot be read."
-    tests/contracts.test.mjs: "The contract validator over the three contracts, with its plants built in memory: a required field removed, an undeclared token, a declared token left out of tokens_used, a slot or part the source does not have, a missing source file, a value outside the form's list, a stated default the stylesheet does not declare, a form path that leads nowhere, and a folder with no contract, which stays unchecked."
+    tests/contracts.private.mjs: "Local verifier tests cover required fields, token coverage and defaults, slots, parts, source paths and form references. A missing form leaves the result unchecked."
     tests/hardcodes.test.mjs: "The hardcode guard over the files directly in registry/, with its plants built in memory: a literal colour, length, shadow, duration, easing or opacity outside the --pn-* tokens is red, focus painted with a system colour around its token is red, and what the guard keeps stays green."
   browser:
     runs: "npm run test:browser -- --browser=all: Chromium, Firefox and WebKit"
     tests/browser/priority-nav.spec.ts: "Fit, focus following, keyboard, panel placement, touch press, motion and reduced motion."
     tests/browser/appearance.spec.ts: "Paint-only themes keep the fit; fit inputs refit without a resize."
-    tests/browser/states.spec.ts: "Each state's paint, the shadcn theme reaching only themed specimens, right to left."
+    tests/browser/states.spec.ts: "State specimens, theme isolation, RTL and German labels in the narrow open panel."
+    tests/browser/views.spec.ts: "Standalone and embedded views, the 11 atlas states, language selection, same-document navigation and segmented settings."
     tests/browser/tokens.spec.ts: "The panel offset is read in pixels, also when the token is a calc()."
   not_covered:
     - "Screen-reader announcements are checked as attributes, not with a screen reader."
@@ -225,7 +226,7 @@ customization:
   render_slots:
     itemIcon: "(item) => ReactNode. Mounted only when item.icon is non-null."
     itemLabel: "(item) => ReactNode. The full and panel label; the link's accessible name."
-    itemBadge: "(badge, item) => ReactNode. aria-hidden; the badge text is the link's description."
+    itemBadge: "(badge, item) => ReactNode. The visual badge is aria-hidden. The description comes from item.badge."
     overflowIcon: "(mode: 'text' | 'icon') => ReactNode."
     overflowLabel: "(label) => ReactNode. label is moreLabel, menuLabel or the current item's label."
     overflowBadge: "() => ReactNode. The mark on the trigger, outside its measured width."
@@ -234,8 +235,8 @@ customization:
   host_theme: "Colour tokens and --pn-radius read shadcn v4 variables when the page defines them. Colours fall back to system colours or mixes derived from them, and the radius falls back to .55rem. A token that mixes two host variables reads them through a private --pn-host-* declaration, so a half theme falls back whole."
 
 issues:
-  - "The trigger probe measures moreLabel. When menuLabel is much wider, the trigger with every item in the panel can be wider than measured."
-  - "A long panel label wraps; single-line truncation with access to the full label is not provided."
+  - "The standard text trigger probe measures moreLabel. When menuLabel is much wider, the trigger with every item in the panel can be wider than measured."
+  - "Panel labels wrap using the browser's line-breaking and hyphenation rules. Set lang on the page or an ancestor. An unbreakable segment wider than the panel may be clipped. The complete label stays in the link's accessible name."
   - "Until the first measurement every item counts as hidden: rendered without JavaScript, the row is empty and the links wait in the closed panel behind Menu."
 
 implementation_scope:
