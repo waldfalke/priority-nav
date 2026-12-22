@@ -1,5 +1,5 @@
 // The contract validator over this repository's contracts, with its plants built in memory (no file is touched).
-// Run: node --test tests/contracts.test.mjs
+// Run with the maintainer's local forms: npm run test:contracts
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
