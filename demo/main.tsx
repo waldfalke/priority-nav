@@ -34,6 +34,8 @@ function App() {
   const demo = useRef<HTMLElement>(null)
   const minimum = Math.min(minWidth, availableWidth)
   const width = Math.min(requestedWidth, availableWidth)
+  const iconOnly = disclosure === "icon"
+  const showCurrentInOverflow = !iconOnly && currentInMenu
 
   useEffect(() => {
     const readHash = () => {
@@ -86,7 +88,7 @@ function App() {
           <div className="demo-options" role="group" aria-labelledby="appearance-label">
             <button type="button" className="label-switch" aria-pressed={long} {...touchPressHandlers}
               onClick={() => setLong(previous => !previous)}>{copy.long}</button>
-            <button type="button" className="label-switch" aria-pressed={disclosure === "icon"}
+            <button type="button" className="label-switch" aria-pressed={iconOnly}
               {...touchPressHandlers} onClick={() => setDisclosure(previous => previous === "icon" ? "text" : "icon")}>{copy.icon}</button>
           </div>
         </div>
@@ -99,7 +101,8 @@ function App() {
               onClick={() => setPolicy("preserve-labels")}>{copy.labels}</button>
           </div>
         </div>
-        <label className="demo-option"><input type="checkbox" checked={currentInMenu} onChange={event => setCurrentInMenu(event.currentTarget.checked)} />
+        <label className="demo-option"><input type="checkbox" checked={showCurrentInOverflow} disabled={iconOnly}
+          onChange={event => setCurrentInMenu(event.currentTarget.checked)} />
           <span>{copy.current}<small>{copy.currentHint}</small></span></label>
         <label className="demo-option"><input type="checkbox" checked={holdMenu} onChange={event => setHoldMenu(event.currentTarget.checked)} />
           <span>{copy.stable}<small>{copy.stableHint}</small></span></label>
@@ -128,7 +131,7 @@ function App() {
             }}>
               <PriorityNav label={copy.workspace} items={items} slots={badgeSlots} disclosure={disclosure}
                 dir={direction} moreLabel={copy.more} menuLabel={copy.menu}
-                fitPolicy={policy} showCurrentInOverflow={currentInMenu} keepOpenLayout={holdMenu}
+                fitPolicy={policy} showCurrentInOverflow={showCurrentInOverflow} keepOpenLayout={holdMenu}
                 resizeControlRef={widthControls} showOverflowBadge={showBadge} />
             </div>
             <div className="workspace-content" aria-live="polite">

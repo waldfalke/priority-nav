@@ -152,6 +152,7 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
 .demo-setting .choice-button { gap: 4px; }
 .demo-option { display: flex; align-items: start; gap: .4rem; font-size: .86rem; }
 .demo-option input { margin-block-start: .2em; accent-color: var(--demo-accent); }
+.demo-option input:disabled + span { color: var(--subtle); }
 .demo-option small { display: block; margin-block-start: .2rem; color: var(--subtle); font-size: .8rem; }
 .demo-embed { align-content: start; }
 .demo-embed .demo-settings { margin-block-start: .65rem; padding: .5rem .85rem .85rem; }
