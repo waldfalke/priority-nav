@@ -94,7 +94,7 @@ function App() {
           <span id="fit-policy-label">{copy.fit}</span>
           <div className="choice-button" role="group" aria-labelledby="fit-policy-label">
             <button type="button" className="label-switch" aria-pressed={policy === "maximize-items"}
-              onClick={() => setPolicy("maximize-items")}>{copy.items}</button>
+              onClick={() => setPolicy("maximize-items")}>{copy.items}</button>{" "}
             <button type="button" className="label-switch" aria-pressed={policy === "preserve-labels"}
               onClick={() => setPolicy("preserve-labels")}>{copy.labels}</button>
           </div>

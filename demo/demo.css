@@ -149,6 +149,7 @@ button [data-slot="overflow-badge"] > [data-demo-badge="dot"] {
 }
 .choice-button :is(button, a) { border-color: transparent; }
 .choice-button :is(button, a) + :is(button, a) { margin-inline-start: .1rem; }
+.demo-setting .choice-button { gap: 4px; }
 .demo-option { display: flex; align-items: start; gap: .4rem; font-size: .86rem; }
 .demo-option input { margin-block-start: .2em; accent-color: var(--demo-accent); }
 .demo-option small { display: block; margin-block-start: .2rem; color: var(--subtle); font-size: .8rem; }
