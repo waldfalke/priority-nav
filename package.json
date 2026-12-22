@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --experimental-strip-types --test \"tests/*.test.*\"",
+    "test:contracts": "node --test tests/contracts.private.mjs",
     "test:browser": "playwright test",
     "typecheck": "tsc --noEmit"
   },

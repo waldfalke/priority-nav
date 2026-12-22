@@ -167,32 +167,28 @@ to use or change the component.
 | Consumer | how to use it: when to use it and when not, props, slots, common mistakes, the theming surface, recipes | `contracts/priority-nav.consumer.yaml` |
 | Behavioural | what it owns with no look applied: the fit, the disclosure, where focus goes, panel placement, motion, and what always holds | `contracts/priority-nav.behavior.yaml` |
 
-Each follows one of three forms kept in `contracts/meta/`
-(`SUPPLIER_METACONTRACT.yml`, `CONSUMER_METACONTRACT.yml`,
-`BEHAVIORAL_METACONTRACT.yml`); `contracts/meta/README.md` says what each form
-asks for. The forms keep three readers apart: someone who places the component
-does not wade through how it is built, and someone who changes its behaviour
-sees its boundary before its code.
+Each contract follows a metacontract. The metacontracts define the shape of the
+three public contracts and live in the maintainer's local `contracts/meta/`.
 
 ### Checks
 
 | Check | Command | What it stops |
 |---|---|---|
 | Hardcode guard | `node scripts/check-hardcodes.mjs` | a raw design value written into the component instead of a `--pn-*` token. The header of the script lists exactly what it reads |
-| Contract validator | `node scripts/validate-contracts.mjs` | a contract that drifts from its form or from the source. `contracts/meta/README.md`, «What is checked», lists exactly what it reads |
+| Contract verifier | `npm run test:contracts` (with local forms) | a contract that drifts from its metacontract or names source tokens, slots, parts or paths that do not exist |
 | Token tests | `npm test` (`tests/tokens.test.ts`) | a token that no longer resolves, with no theme, to the value it painted before; a host variable read by anything the fit measures; a token used but not declared |
 | Token reader tests | `npm test` (`tests/priority-nav-tokens.test.ts`) | a time, length or opacity the script misreads |
 | Layout tests | `npm test` (`tests/layout.test.ts`) | wrong fitting arithmetic, a split group, a wrong prefix |
 | Browser tests | `npm run test:browser` | overflow, focus and keyboard; the panel standing the token's distance from its trigger; each state on the states page showing what its caption says; a theme changing paint and never the fit; right-to-left |
 
-`npm test` runs the guard, the validator and the unit tests; CI runs the browser
-tests in Chromium, Firefox and WebKit.
+`npm test` runs the guard and unit tests. CI also runs the browser tests in
+Chromium, Firefox and WebKit.
 
-A check that has never failed proves little, so the guard and the validator
+A check that has never failed proves little, so the guard and the contract verifier
 each have tests that plant a fault and expect red:
 - `tests/hardcodes.test.mjs` puts back a literal colour, paints focus with a
   system colour, and adds a literal length, shadow, duration, easing and opacity.
-- `tests/contracts.test.mjs` removes a required field, names a token the
+- `tests/contracts.private.mjs` removes a required field, names a token the
   stylesheet does not declare, leaves a declared token out of the contract, adds
   a slot outside the API and a part outside the markup, points at a file that
   does not exist, states a wrong default, and breaks the path to the form.
